@@ -12,7 +12,7 @@ namespace sim {
 
     class Cache {
       public:
-        explicit Cache(size_t ways, size_t set_count) : ways_(ways), set_count_(set_count) {
+        explicit Cache(size_t ways, size_t _) : ways_(ways) /* set_count_(set_count) */ {
             // index mask will be the first number of bits,
             tag_mask_ = (std::uint64_t{1} << (ways_ + 1)) - 1;
             index_mask_ = ~tag_mask_;
@@ -32,7 +32,7 @@ namespace sim {
       private:
         std::unordered_map<std::uint64_t, std::unordered_map<std::uint64_t, std::uint64_t>> sets_;
         std::uint64_t ways_;
-        std::uint64_t set_count_;
+        //std::uint64_t set_count_;
         std::uint64_t tag_mask_;
         std::uint64_t index_mask_;
     };

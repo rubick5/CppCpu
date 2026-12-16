@@ -1,3 +1,8 @@
 #pragma once
 
-using Effect = std::variant<Sw, Lw, Addi, Beq /*, ... */>;
+#include <variant>
+
+namespace sim {
+    class IDK {};
+    using Effect = std::variant<IDK>;
+}

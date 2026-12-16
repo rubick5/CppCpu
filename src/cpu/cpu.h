@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <unordered_map>
 #include "memory/memory.h"
+#include "instruction/instruction.h"
 
 using LogicalRegister = size_t;
 

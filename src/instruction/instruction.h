@@ -3,17 +3,17 @@
 #include <cstdint>
 #include <variant>
 #include "util/overload.h"
+#include "memory/memory.h"
 #include "cpu/register_file.h"
 
-
-struct ExecutionCtx {
-    RegisterFile& regs;
-    MemoryDevice& mem;
-    std::uint32_t& pc;
-};
-
-
 namespace sim {
+    struct ExecutionCtx {
+        RegisterFile& regs;
+        Memory& mem;
+        std::uint32_t& pc;
+    };
+
+
     class Sw {};
     class Lw {};
     class Addi {};
