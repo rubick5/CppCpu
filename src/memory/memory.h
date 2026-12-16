@@ -9,17 +9,8 @@ using MemoryAddress = std::uint64_t;
 
 class Memory {
   public:
-    Memory() {}
+    virtual ~Memory() = default;
 
-    void Write(MemoryAddress loc, std::uint64_t val) {
-        // this is an insert or overwrite!!
-        memory_[loc] = val;
-    }
-
-    std::optional<std::uint64_t> Read(MemoryAddress loc) {
-        return lookup(memory_, loc);
-    }
-
-  private:
-    std::unordered_map<MemoryAddress, std::uint64_t> memory_;
+    virtual void Write(MemoryAddress loc, std::uint64_t val) = 0;
+    virtual std::optional<std::uint64_t> Read(MemoryAddress loc) = 0;
 };
