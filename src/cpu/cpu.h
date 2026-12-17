@@ -5,6 +5,7 @@
 #include <unordered_map>
 #include "memory/memory.h"
 #include "instruction/instruction.h"
+#include "register/register_file.h"
 
 using LogicalRegister = size_t;
 
@@ -13,13 +14,11 @@ namespace sim {
       public:
         Cpu() {}
 
-
-
       private:
         std::unique_ptr<Memory> memory_;
         MemoryAddress pc_;
+        RegisterFile register_file_;
         std::uint64_t Fetch();
-        Instruction Decode();
         void Execute();
     };
 
