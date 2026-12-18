@@ -2,6 +2,7 @@
 #include "cpu.h"
 #include "instruction/instruction.h"
 #include "instruction/effect.h"
+#include "cpu/decode.h"
 
 
 namespace sim {
@@ -10,7 +11,7 @@ namespace sim {
     }
 
     Cpu::Cpu(std::unique_ptr<Memory> mem) :
-        pc_(0), memory_(std::move(mem)) {}
+        memory_(std::move(mem)), pc_(0) {}
 
     std::uint64_t Cpu::Fetch() {
         auto r = memory_->Read(pc_);
@@ -23,10 +24,17 @@ namespace sim {
         return *r;
     }
 
-    void Cycle() {
+    void Cpu::LogStatus() {
+        std::cout << "PC: " << pc_ << std::endl;
+    }
+
+    void Cpu::Cycle(bool logging) {
         std::uint64_t instr_code = Fetch();
         Instruction instr = decode(instr_code);
         Effect e = get_effect(instr);
-        std::cout << "effect: " << e << std::endl;
+        if (logging) {
+            LogStatus();
+            std::cout << "effect: " << std::endl;
+        }
     }
 }

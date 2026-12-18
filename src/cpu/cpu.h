@@ -1,20 +1,20 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <cstddef>
 #include <unordered_map>
 #include "memory/memory.h"
+#include "memory/array_based_memory.h"
 #include "instruction/instruction.h"
 #include "register/register_file.h"
-
-using LogicalRegister = size_t;
 
 namespace sim {
     class Cpu {
       public:
         Cpu();
         explicit Cpu(std::unique_ptr<Memory> mem);
-        void Cycle();
+        void Cycle(bool logging = false);
 
       private:
         std::unique_ptr<Memory> memory_;
@@ -22,6 +22,7 @@ namespace sim {
         RegisterFile register_file_;
         std::uint64_t Fetch();
         void Execute();
+        void LogStatus();
     };
 
 } // namespace sim

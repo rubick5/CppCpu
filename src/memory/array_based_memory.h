@@ -1,3 +1,7 @@
+#pragma once
+
+#include <array>
+#include "memory/memory.h"
 
 namespace sim {
     class ArrayBasedMemory : public Memory {

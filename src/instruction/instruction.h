@@ -4,6 +4,7 @@
 #include <variant>
 #include "util/overload.h"
 #include "memory/memory.h"
+#include "instruction/effect.h"
 #include "register/register_file.h"
 
 namespace sim {
@@ -19,4 +20,6 @@ namespace sim {
     class Addi {};
     class Beq {};
     using Instruction = std::variant<Sw, Lw, Addi, Beq /*, ... */>;
+
+    Effect get_effect(const Instruction& instr);
 }
