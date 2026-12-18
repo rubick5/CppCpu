@@ -1,16 +1,20 @@
 #pragma once
 
 #include <variant>
+#include <optional>
+#include <utility>
+#include "register/register_file.h"
+#include "memory/memory.h"
 
 namespace sim {
     struct MemWrite {
-        MemoryAddress addr,
-        size_t size,
-        std::uint64_t value,
+        MemoryAddress addr;
+        size_t size;
+        std::uint64_t value;
     };
     struct MemRead {
-        MemoryAddress addr,
-        RegIndex r,
+        MemoryAddress addr;
+        RegIndex r;
     };
     struct Effect {
         std::optional<std::pair<RegIndex, std::uint32_t>> reg_write;

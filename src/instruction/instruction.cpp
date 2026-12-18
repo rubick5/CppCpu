@@ -1,8 +1,8 @@
 #include "instruction.h"
-#include <string>
+#include "instruction/effect.h"
 
 namespace sim {
-
+    /*
     std::string describe(const Instruction& inst) {
       return std::visit(overloaded{
           [](const Sw& _)   { return std::string("sw"); },
@@ -10,7 +10,7 @@ namespace sim {
           [](const Addi& _) { return std::string("addi"); },
           [](const Beq& _)  { return std::string("beq"); },
       }, inst);
-    }
+    } */
 
     Effect get_effect(const Instruction& inst) {
         return std::visit(overloaded {
@@ -20,17 +20,24 @@ namespace sim {
                     .addr = MemoryAddress(67),
                     .size = 5,
                     .value = 67
-                }
+                };
                 return e;
             },
             [](const Lw& _)   {
-                return std::string("lw");
+                Effect e;
+                e.mem_read = MemRead {
+                    .addr = MemoryAddress(62),
+                    .r = 10,
+                };
+                return e;
             },
             [](const Addi& _) {
-                return std::string("addi");
+                Effect e;
+                return e;
             },
             [](const Beq& _)  {
-                return std::string("beq");
+                Effect e;
+                return e;
             },
         }, inst);
     }

@@ -19,6 +19,4 @@ namespace sim {
     class Addi {};
     class Beq {};
     using Instruction = std::variant<Sw, Lw, Addi, Beq /*, ... */>;
-
-
 }

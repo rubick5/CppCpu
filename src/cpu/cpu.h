@@ -12,7 +12,9 @@ using LogicalRegister = size_t;
 namespace sim {
     class Cpu {
       public:
-        Cpu() {}
+        Cpu();
+        explicit Cpu(std::unique_ptr<Memory> mem);
+        void Cycle();
 
       private:
         std::unique_ptr<Memory> memory_;
