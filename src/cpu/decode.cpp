@@ -1,4 +1,5 @@
 #include <cstdint>
+#include <stdexcept>
 #include "decode.h"
 #include "instruction/instruction.h"
 
@@ -28,19 +29,88 @@ namespace sim {
         System  = 0b1110011,  // ecall, ebreak                  (I-type)
     };
 
+    // Per-opcode decoders, called from decode() below. Internal to this file.
+    // STUBS: each throws until it's implemented.
+    namespace {
+        Instruction decode_load([[maybe_unused]] std::uint32_t instr) {
+            throw std::logic_error("decode_load: not implemented");
+        }
+
+        Instruction decode_miscmem([[maybe_unused]] std::uint32_t instr) {
+            throw std::logic_error("decode_miscmem: not implemented");
+        }
+
+        Instruction decode_reg_op_imm([[maybe_unused]] std::uint32_t instr) {
+            return Addi {
+
+            };
+        }
+
+        Instruction decode_aui_pc([[maybe_unused]] std::uint32_t instr) {
+            throw std::logic_error("decode_aui_pc: not implemented");
+        }
+
+        Instruction decode_store([[maybe_unused]] std::uint32_t instr) {
+            throw std::logic_error("decode_store: not implemented");
+        }
+
+        Instruction decode_reg_op([[maybe_unused]] std::uint32_t instr) {
+            throw std::logic_error("decode_reg_op: not implemented");
+        }
+
+        Instruction decode_lui([[maybe_unused]] std::uint32_t instr) {
+            throw std::logic_error("decode_lui: not implemented");
+        }
+
+        Instruction decode_branch([[maybe_unused]] std::uint32_t instr) {
+            throw std::logic_error("decode_branch: not implemented");
+        }
+
+        Instruction decode_jalr([[maybe_unused]] std::uint32_t instr) {
+            throw std::logic_error("decode_jalr: not implemented");
+        }
+
+        Instruction decode_jal([[maybe_unused]] std::uint32_t instr) {
+            throw std::logic_error("decode_jal: not implemented");
+        }
+
+        Instruction decode_system([[maybe_unused]] std::uint32_t instr) {
+            throw std::logic_error("decode_system: not implemented");
+        }
+    } // namespace
+
 
     Instruction decode(std::uint32_t instr) {
 
         // determine instruction type
-        std::uint8_t raw_opcode = instr & (1 << 7); // opcodes are 7 long
+        std::uint8_t raw_opcode = instr & ((1 << 7) - 1); // opcodes are 7 long
         Opcode opcode = static_cast(raw_opcode);
-        switch (opcode) {
-            case Opcode::RegOpImm:
-                std::cout << "we got the regopimm!" << std::endl;
-                break;
-            default:
-                break;
-        }
+        namespace Opcode {
+            switch (opcode) {
+                case Load:
+                    return decode_load(instr);
+                case MiscMem:
+                    return decode_miscmem(instr);
+                case RegOpImm:
+                    return decode_reg_op_imm(instr);
+                case Auipc:
+                    return decode_aui_pc(instr);
+                case Store:
+                    return decode_store(instr);
+                case RegOp:
+                    return decode_reg_op(instr);
+                case Lui:
+                    return decode_lui(instr);
+                case Branch:
+                    return decode_branch(instr);
+                case Jalr:
+                    return decode_jalr(instr);
+                case Jal:
+                    return decode_jal(instr);
+                case System:
+                    return decode_system(instr)
+            }
+        } // namespace opcode
 
         // random weird default for now
         return Beq();

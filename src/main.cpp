@@ -5,6 +5,7 @@
 #include "cpu/cpu.h"
 #include "memory/memory.h"
 #include "memory/array_based_memory.h"
+#include "test_util/register_file.h"
 
 int main() {
     std::cout << "placeholder main file" << std::endl;
