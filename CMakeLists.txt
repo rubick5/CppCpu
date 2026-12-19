@@ -1,0 +1,82 @@
+cmake_minimum_required(VERSION 3.20)
+project(cppcpu LANGUAGES CXX)
+
+# Usage:
+#   cmake -S . -B build              configure (once, or after editing this file)
+#   cmake --build build              build everything + compile-check every header
+#   cmake --build build --target check   build, then run every test
+#   ctest --test-dir build -R decode     run only tests whose name matches "decode"
+#   ./build/cppcpu                   run the simulator
+#   ./build/decode_test              run one test binary directly
+#
+# New files are picked up automatically (CONFIGURE_DEPENDS re-scans the folders
+# on every build), so nothing here needs editing when you add a file:
+#   src/**/*.cpp        -> compiled into the simulator core
+#   test/**/*_test.cpp  -> each becomes its own test executable with its own main()
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)   # for clangd / editor autocomplete
+
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug)
+endif()
+
+# Warnings for every target below. A function that can fall off its end
+# without returning is undefined behaviour, so that one is a hard error.
+add_compile_options(-Wall -Wextra -pedantic -Werror=return-type)
+
+# --- simulator core: every .cpp under src/ except main.cpp -------------------
+file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS src/*.cpp)
+list(REMOVE_ITEM CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp)
+
+add_library(cppcpu_core STATIC ${CORE_SOURCES})
+target_include_directories(cppcpu_core PUBLIC src)
+
+# --- simulator executable ----------------------------------------------------
+add_executable(cppcpu src/main.cpp)
+target_link_libraries(cppcpu PRIVATE cppcpu_core)
+
+# --- tests: one executable per test/**/*_test.cpp ---------------------------
+# A test passes if its main() returns 0, fails otherwise.
+enable_testing()
+file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS test/*_test.cpp)
+set(TEST_TARGETS)
+foreach(test_src ${TEST_SOURCES})
+    get_filename_component(test_name ${test_src} NAME_WE)
+    add_executable(${test_name} ${test_src})
+    target_link_libraries(${test_name} PRIVATE cppcpu_core)
+    target_include_directories(${test_name} PRIVATE test)
+    add_test(NAME ${test_name} COMMAND ${test_name})
+    list(APPEND TEST_TARGETS ${test_name})
+endforeach()
+
+# --- header check: every header must compile on its own and twice in a row --
+# Catches a header that doesn't #include what it uses, and a missing
+# #pragma once. Runs as part of every normal build.
+file(GLOB_RECURSE ALL_HEADERS CONFIGURE_DEPENDS
+     src/*.h src/*.hpp test/*.h test/*.hpp)
+set(HEADER_CHECK_SOURCES)
+foreach(header ${ALL_HEADERS})
+    file(RELATIVE_PATH rel ${CMAKE_CURRENT_SOURCE_DIR} ${header})
+    set(check_src ${CMAKE_CURRENT_BINARY_DIR}/header_check/${rel}.cpp)
+    # file(GENERATE) only rewrites when the content changes, so no needless rebuilds.
+    file(GENERATE OUTPUT ${check_src} CONTENT
+         "// included twice: a redefinition error here means a missing #pragma once\n#include \"${header}\"\n#include \"${header}\"\n")
+    list(APPEND HEADER_CHECK_SOURCES ${check_src})
+endforeach()
+if(HEADER_CHECK_SOURCES)
+    add_library(header_check OBJECT ${HEADER_CHECK_SOURCES})
+    target_include_directories(header_check PRIVATE src test)
+endif()
+
+# --- check: build everything, then run all tests -----------------------------
+add_custom_target(check
+    COMMAND ${CMAKE_CTEST_COMMAND} --output-on-failure
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    USES_TERMINAL)
+add_dependencies(check cppcpu ${TEST_TARGETS})
+if(TARGET header_check)
+    add_dependencies(check header_check)
+endif()
