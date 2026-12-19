@@ -1,12 +1,30 @@
 #pragma once
 #include <cstdint>
+#include <cassert>
 
 namespace sim::bits {
-    std::uint32_t extract_bits(std::uint32_t x, unsigned lower, unsigned upper) {
-        return 5;
+    /* Note: upper and lower are inclusive to match the spec */
+    constexpr std::uint32_t extract_bits(std::uint32_t x, unsigned upper, unsigned lower) {
+        assert(lower <= upper);
+        assert(upper < 32 && lower >= 0);
+        const unsigned width = upper - lower + 1;
+        return (x >> lower) & (~std::uint32_t{0} >> (32 - width));
     }
 
-    std::int32_t sign_extend(Immediate imm, unsigned width) {
-        return 5;
+    constexpr std::int32_t sign_extend(std::uint32_t x, unsigned width) {
+        assert(width <= 32 && width >= 1);
+        const unsigned shift = 32 - width;
+        // shift it all the way left, convert to int32_t,
+        // then shift back and c++ will keep the right value
+        // for us
+        return static_cast<std::int32_t>(x << shift) >> shift;
     }
-}
+
+    static_assert(extract_bits(0x007302B3, 6, 0)   == 0b0110011);   // opcode of add x5, x6, x7
+    static_assert(extract_bits(0x007302B3, 11, 7)  == 5);           // rd
+    static_assert(extract_bits(0xFFFFFFFF, 31, 0)  == 0xFFFFFFFF);  // full width works
+    static_assert(sign_extend(0xFFF, 12) == -1);
+    static_assert(sign_extend(0x7FF, 12) == 2047);
+
+
+} // namespace sim::bits
