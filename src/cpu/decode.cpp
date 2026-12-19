@@ -13,17 +13,27 @@ test commands and observing the effects on the cpu memory!!!
 */
 
 namespace sim {
-    Instruction decode(std::uint64_t instr) {
-        // for now we just exit on illegal instruction
-        switch(instr) {
-            case 1:
-                return Sw();
-            case 2:
-                return Lw();
-            case 3:
-                return Addi();
-            case 4:
-                return Beq();
-        };
+    enum class Opcode : std::uint8_t {
+        Load    = 0b0000011,  // lb, lh, lw, lbu, lhu           (I-type)
+        MiscMem = 0b0001111,  // fence                          (FENCE)
+        OpImm   = 0b0010011,  // addi, xori, ori, andi, slli, srli, srai, slti, sltiu  (I-type)
+        Auipc   = 0b0010111,  // auipc                          (U-type)
+        Store   = 0b0100011,  // sb, sh, sw                     (S-type)
+        Op      = 0b0110011,  // add, sub, xor, or, and, sll, srl, sra, slt, sltu  (R-type)
+        Lui     = 0b0110111,  // lui                            (U-type)
+        Branch  = 0b1100011,  // beq, bne, blt, bge, bltu, bgeu (B-type)
+        Jalr    = 0b1100111,  // jalr                           (I-type)
+        Jal     = 0b1101111,  // jal                            (J-type)
+        System  = 0b1110011,  // ecall, ebreak                  (I-type)
+    };
+
+    
+    Instruction decode(std::uint32_t instr) {
+
+        // determine instruction type
+
+
+        // random weird default for now
+        return Beq();
     }
 } // namespace sim

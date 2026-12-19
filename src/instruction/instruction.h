@@ -8,6 +8,7 @@
 #include "register/register_file.h"
 
 namespace sim {
+    typedef std::int32_t Immediate;
     struct ExecutionCtx {
         RegisterFile& regs;
         Memory& mem;
@@ -17,7 +18,11 @@ namespace sim {
 
     class Sw {};
     class Lw {};
-    class Addi {};
+    struct Addi {
+        RegIndex src;
+        RegIndex dest;
+        Immediate imm;
+    };
     class Beq {};
     using Instruction = std::variant<Sw, Lw, Addi, Beq /*, ... */>;
 

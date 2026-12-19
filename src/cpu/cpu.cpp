@@ -13,7 +13,7 @@ namespace sim {
     Cpu::Cpu(std::unique_ptr<Memory> mem) :
         memory_(std::move(mem)), pc_(0) {}
 
-    std::uint64_t Cpu::Fetch() {
+    std::uint32_t Cpu::Fetch() {
         auto r = memory_->Read(pc_);
         ++pc_;
         if (r == std::nullopt) {

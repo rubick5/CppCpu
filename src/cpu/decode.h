@@ -3,5 +3,5 @@
 #include "instruction/instruction.h"
 
 namespace sim {
-    Instruction decode(std::uint64_t instr);
+    Instruction decode(std::uint32_t instr);
 }

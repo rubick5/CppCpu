@@ -7,13 +7,13 @@
 
 
 namespace sim {
-    using MemoryAddress = std::uint64_t;
+    using MemoryAddress = std::uint32_t;
 
     class Memory {
       public:
         virtual ~Memory() = default;
 
-        virtual void Write(MemoryAddress loc, std::uint64_t val) = 0;
-        virtual std::optional<std::uint64_t> Read(MemoryAddress loc) = 0;
+        virtual void Write(MemoryAddress loc, std::uint32_t val) = 0;
+        virtual std::optional<std::uint32_t> Read(MemoryAddress loc) = 0;
     };
 } // namespace sim

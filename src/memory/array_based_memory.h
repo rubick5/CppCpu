@@ -6,14 +6,14 @@
 namespace sim {
     class ArrayBasedMemory : public Memory {
       public:
-        void Write(MemoryAddress loc, std::uint64_t val) override {
+        void Write(MemoryAddress loc, std::uint32_t val) override {
             if (loc >= mem_arr_.size()) {
                 return;
             }
             mem_arr_[loc] = val;
         }
 
-        std::optional<std::uint64_t> Read(MemoryAddress loc) override {
+        std::optional<std::uint32_t> Read(MemoryAddress loc) override {
             if (loc >= mem_arr_.size()) {
                 return std::nullopt;
             }
@@ -21,7 +21,6 @@ namespace sim {
         }
 
       private:
-        std::array<std::optional<std::uint64_t>, 2048> mem_arr_;
-
+        std::array<std::optional<std::uint32_t>, 2048> mem_arr_;
     };
 } // namespace sim
