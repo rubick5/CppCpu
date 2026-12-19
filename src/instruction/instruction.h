@@ -9,6 +9,10 @@
 
 namespace sim {
     typedef std::int32_t Immediate;
+    constexpr Immediate imm_from_int32(std::int32_t imm) {
+        return imm;
+    }
+
     struct ExecutionCtx {
         RegisterFile& regs;
         Memory& mem;
@@ -50,6 +54,7 @@ namespace sim {
         RegIndex src;
         Immediate src_offset;
         std::uint8_t byte_count;
+        bool zero_extend;
     };
     struct Branch {
         BranchCond cond;
@@ -74,6 +79,8 @@ namespace sim {
         Immediate imm;
     };
 
+    struct IllegalInstruction {};
+
     using Instruction = std::variant<
         RegOpImm,
         RegOp,
@@ -82,7 +89,8 @@ namespace sim {
         Branch,
         JumpLink,
         JumpLinkRegister,
-        LoadUpperImm
+        LoadUpperImm,
+        IllegalInstruction
     >;
 
     Effect get_effect(const Instruction& instr);
