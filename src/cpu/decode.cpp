@@ -32,7 +32,7 @@ namespace sim {
     // Per-opcode decoders, called from decode() below. Internal to this file.
     // STUBS: each throws until it's implemented.
     namespace {
-        Instruction decode_load([[maybe_unused]] std::uint32_t instr) {
+        Load decode_load([[maybe_unused]] std::uint32_t instr) {
             throw std::logic_error("decode_load: not implemented");
         }
 
@@ -41,9 +41,7 @@ namespace sim {
         }
 
         Instruction decode_reg_op_imm([[maybe_unused]] std::uint32_t instr) {
-            return Addi {
-
-            };
+            throw std::logic_error("decode_reg_op_imm: not implemented");
         }
 
         Instruction decode_aui_pc([[maybe_unused]] std::uint32_t instr) {
@@ -81,38 +79,35 @@ namespace sim {
 
 
     Instruction decode(std::uint32_t instr) {
-
+        using enum Opcode;
         // determine instruction type
         std::uint8_t raw_opcode = instr & ((1 << 7) - 1); // opcodes are 7 long
-        Opcode opcode = static_cast(raw_opcode);
-        namespace Opcode {
-            switch (opcode) {
-                case Load:
-                    return decode_load(instr);
-                case MiscMem:
-                    return decode_miscmem(instr);
-                case RegOpImm:
-                    return decode_reg_op_imm(instr);
-                case Auipc:
-                    return decode_aui_pc(instr);
-                case Store:
-                    return decode_store(instr);
-                case RegOp:
-                    return decode_reg_op(instr);
-                case Lui:
-                    return decode_lui(instr);
-                case Branch:
-                    return decode_branch(instr);
-                case Jalr:
-                    return decode_jalr(instr);
-                case Jal:
-                    return decode_jal(instr);
-                case System:
-                    return decode_system(instr)
-            }
-        } // namespace opcode
+        Opcode opcode = static_cast<Opcode>(raw_opcode);
+        switch (opcode) {
+            case Load:
+                return decode_load(instr);
+            case MiscMem:
+                return decode_miscmem(instr);
+            case RegOpImm:
+                return decode_reg_op_imm(instr);
+            case Auipc:
+                return decode_aui_pc(instr);
+            case Store:
+                return decode_store(instr);
+            case RegOp:
+                return decode_reg_op(instr);
+            case Lui:
+                return decode_lui(instr);
+            case Branch:
+                return decode_branch(instr);
+            case Jalr:
+                return decode_jalr(instr);
+            case Jal:
+                return decode_jal(instr);
+            case System:
+                return decode_system(instr);
+        }
 
-        // random weird default for now
-        return Beq();
+        throw std::logic_error("invalid instruction supplied");
     }
 } // namespace sim
