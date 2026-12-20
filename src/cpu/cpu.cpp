@@ -31,10 +31,13 @@ namespace sim {
     void Cpu::Cycle(bool logging) {
         std::uint64_t instr_code = Fetch();
         Instruction instr = decode(instr_code);
-        Effect e = effect_from(instr);
+
+        // placeholders for now, outside of pc
+        EffectContext eff_ctx = EffectContext { .rs1 = 1, .rs2 = 0, .pc = pc_ };
+        Effect e = effect_from(instr, eff_ctx);
         if (logging) {
             LogStatus();
-            std::cout << "effect: " << std::endl;
+            log_effect(e);
         }
     }
 } // namespace sim

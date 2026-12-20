@@ -17,27 +17,27 @@ test commands and observing the effects on the cpu memory!!!
 
 namespace sim {
     enum class Opcode : std::uint8_t {
-        Load    = 0b0000011,  // lb, lh, lw, lbu, lhu           (I-type)
-        MiscMem = 0b0001111,  // fence                          (FENCE)
-        RegOpImm   = 0b0010011,  // addi, xori, ori, andi, slli, srli, srai, slti, sltiu  (I-type)
-        Auipc   = 0b0010111,  // auipc                          (U-type)
-        Store   = 0b0100011,  // sb, sh, sw                     (S-type)
-        RegOp      = 0b0110011,  // add, sub, xor, or, and, sll, srl, sra, slt, sltu  (R-type)
-        Lui     = 0b0110111,  // lui                            (U-type)
-        Branch  = 0b1100011,  // beq, bne, blt, bge, bltu, bgeu (B-type)
-        Jalr    = 0b1100111,  // jalr                           (I-type)
-        Jal     = 0b1101111,  // jal                            (J-type)
-        System  = 0b1110011,  // ecall, ebreak                  (I-type)
+        Load     = 0b0000011,  // lb, lh, lw, lbu, lhu           (I-type)
+        MiscMem  = 0b0001111,  // fence                          (FENCE)
+        RegOpImm = 0b0010011,  // addi, xori, ori, andi, slli, srli, srai, slti, sltiu  (I-type)
+        Auipc    = 0b0010111,  // auipc                          (U-type)
+        Store    = 0b0100011,  // sb, sh, sw                     (S-type)
+        RegOp    = 0b0110011,  // add, sub, xor, or, and, sll, srl, sra, slt, sltu  (R-type)
+        Lui      = 0b0110111,  // lui                            (U-type)
+        Branch   = 0b1100011,  // beq, bne, blt, bge, bltu, bgeu (B-type)
+        Jalr     = 0b1100111,  // jalr                           (I-type)
+        Jal      = 0b1101111,  // jal                            (J-type)
+        System   = 0b1110011,  // ecall, ebreak                  (I-type)
     };
 
     // Per-opcode decoders, called from decode() below. Internal to this file.
     // STUBS: each throws until it's implemented.
     namespace {
         std::optional<Load> decode_load(std::uint32_t instr) {
-            std::uint32_t rd = bits::extract_bits(instr, 11, 7);
-            std::uint32_t funct3 = bits::extract_bits(instr, 14, 12);
-            std::uint32_t rs1 = bits::extract_bits(instr, 19, 15);
-            std::int32_t imm = bits::sign_extend(bits::extract_bits(instr, 31, 20), 12);
+            std::uint32_t rd = fields::rd(instr);
+            std::uint32_t funct3 = fields::funct3(instr);
+            std::uint32_t rs1 = fields::rs1(instr);
+            std::int32_t imm = fields::immI(instr);
 
             std::uint8_t byte_count;
             bool zero_extend = false;

@@ -4,11 +4,19 @@
 #include <cassert>
 
 namespace sim {
-    typedef size_t RegIndex;
+    using RegIndex = size_t;
+    using RegisterValue = std::uint32_t;
+
     constexpr RegIndex reg_from_uint32(std::uint32_t raw) {
         assert(raw < 32);
         return static_cast<RegIndex>(raw);
     }
-    class RegisterFile {};
+    class RegisterFile {
+      public:
+        virtual ~RegisterFile = default;
+
+        virtual void Write(RegIndex reg_index, RegisterValue val) = 0;
+        virtual RegisterValue Read(RegIndex reg_index) = 0;
+    };
 
 }

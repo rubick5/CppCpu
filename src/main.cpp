@@ -6,13 +6,13 @@
 #include "memory/memory.h"
 #include "memory/array_based_memory.h"
 
+inline constexpr std::uint32_t kLoadLw       = 0x00852283;  // lw    x5, 8(x10)     I-type, Load
+
+
 int main() {
-    std::cout << "placeholder main file" << std::endl;
     auto abm = std::make_unique<sim::ArrayBasedMemory>();
 
-    abm->Write(sim::MemoryAddress{0}, 1);
-    abm->Write(sim::MemoryAddress{1}, 3);
-    abm->Write(sim::MemoryAddress{2}, 2);
+    abm->Write(sim::MemoryAddress{0}, kLoadLw);
 
     sim::Cpu cpu = sim::Cpu(std::move(abm));
     cpu.Cycle(/*logging =*/ true);

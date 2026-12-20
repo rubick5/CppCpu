@@ -15,54 +15,64 @@ namespace sim {
           [](const Beq& _)  { return std::string("beq"); },
       }, inst);
     } */
+    namespace {
+        Effect from_reg_op_imm(const RegOpImm& reg_op_imm, EffectContext ctx) {
+            throw std::logic_error("from_reg_op_imm not yet implemented");
+        }
 
-    Effect from_reg_op_imm(const RegOpImm& reg_op_imm) {
-        throw std::logic_error("from_reg_op_imm not yet implemented");
-    }
+        Effect from_reg_op(const RegOp& reg_op, EffectContext ctx) {
+            throw std::logic_error("from_reg_op not yet implemented");
+        }
 
-    Effect from_reg_op(const RegOp& reg_op) {
-        throw std::logic_error("from_reg_op not yet implemented");
-    }
+        Effect from_store(const Store& store, EffectContext ctx) {
+            throw std::logic_error("from_store not yet implemented");
+        }
 
-    Effect from_store(const Store& store) {
-        throw std::logic_error("from_store not yet implemented");
-    }
+        Effect from_load(const Load& load, EffectContext ctx) {
+            return Effect {
+                .reg_write = std::nullopt,
+                .mem_write = std::nullopt,
+                .mem_read  = MemRead {
+                    .addr = (ctx.rs1 + load.src_offset),
+                    .dest = load.dest,
+                },
+                .branch_outcome = std::nullopt,
+                .trap = std::nullopt,
+            };
+        }
 
-    Effect from_load(const Load& load) {
-        throw std::logic_error("from_load not yet implemented");
-    }
+        Effect from_branch(const Branch& branch, EffectContext ctx) {
+            throw std::logic_error("from_branch not yet implemented");
+        }
 
-    Effect from_branch(const Branch& branch) {
-        throw std::logic_error("from_branch not yet implemented");
-    }
+        Effect from_jump_link(const JumpLink& jump_link, EffectContext ctx) {
+            throw std::logic_error("from_jump_link not yet implemented");
+        }
 
-    Effect from_jump_link(const JumpLink& jump_link) {
-        throw std::logic_error("from_jump_link not yet implemented");
-    }
+        Effect from_jump_link_register(const JumpLinkRegister& jump_link_register, EffectContext ctx) {
+            throw std::logic_error("from_jump_link_register not yet implemented");
+        }
 
-    Effect from_jump_link_register(const JumpLinkRegister& jump_link_register) {
-        throw std::logic_error("from_jump_link_register not yet implemented");
-    }
+            Effect from_load_upper_imm(const LoadUpperImm& load_upper_imm, EffectContext ctx) {
+            throw std::logic_error("from_load_upper_imm not yet implemented");
+        }
 
-        Effect from_load_upper_imm(const LoadUpperImm& load_upper_imm) {
-        throw std::logic_error("from_load_upper_imm not yet implemented");
-    }
+        Effect from_illegal_instruction(const IllegalInstruction& illegal_instruction, EffectContext ctx) {
+            throw std::logic_error("from_illegal_instruction not yet implemented");
+        }
+    } // namespace
 
-    Effect from_illegal_instruction(const IllegalInstruction& illegal_instruction) {
-        throw std::logic_error("from_illegal_instruction not yet implemented");
-    }
-
-    Effect effect_from(const Instruction& instr) {
+    Effect effect_from(const Instruction& instr, EffectContext ctx) {
         return std::visit(overloaded{
-            [](const RegOpImm& reg_op_imm)                 { return from_reg_op_imm(reg_op_imm); },
-            [](const RegOp& reg_op)                        { return from_reg_op(reg_op); },
-            [](const Store& store)                         { return from_store(store); },
-            [](const Load& load)                           { return from_load(load); },
-            [](const Branch& branch)                       { return from_branch(branch); },
-            [](const JumpLink& jump_link)                  { return from_jump_link(jump_link); },
-            [](const JumpLinkRegister& jump_link_register) { return from_jump_link_register(jump_link_register); },
-            [](const LoadUpperImm& load_upper_imm)         { return from_load_upper_imm(load_upper_imm); },
-            [](const IllegalInstruction& illegal_instruction) { return from_illegal_instruction(illegal_instruction); },
+            [ctx](const RegOpImm& reg_op_imm)                 { return from_reg_op_imm(reg_op_imm, ctx); },
+            [ctx](const RegOp& reg_op)                        { return from_reg_op(reg_op, ctx); },
+            [ctx](const Store& store)                         { return from_store(store, ctx); },
+            [ctx](const Load& load)                           { return from_load(load, ctx); },
+            [ctx](const Branch& branch)                       { return from_branch(branch, ctx); },
+            [ctx](const JumpLink& jump_link)                  { return from_jump_link(jump_link, ctx); },
+            [ctx](const JumpLinkRegister& jump_link_register) { return from_jump_link_register(jump_link_register, ctx); },
+            [ctx](const LoadUpperImm& load_upper_imm)         { return from_load_upper_imm(load_upper_imm, ctx); },
+            [ctx](const IllegalInstruction& illegal_instruction) { return from_illegal_instruction(illegal_instruction, ctx); },
         }, instr);
     }
 }
