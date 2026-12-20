@@ -4,6 +4,7 @@
 #include <optional>
 #include <utility>
 #include "register/register_file.h"
+#include "instruction/instruction.h"
 #include "memory/memory.h"
 
 namespace sim {
@@ -22,4 +23,5 @@ namespace sim {
         std::optional<MemRead>  mem_read;       // the load's target register is filled in later
         std::optional<std::uint32_t> next_pc;   // branches and jumps
     };
+    Effect effect_from(const Instruction instr);
 }

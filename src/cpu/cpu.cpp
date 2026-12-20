@@ -31,7 +31,7 @@ namespace sim {
     void Cpu::Cycle(bool logging) {
         std::uint64_t instr_code = Fetch();
         Instruction instr = decode(instr_code);
-        Effect e = get_effect(instr);
+        Effect e = effect_from(instr);
         if (logging) {
             LogStatus();
             std::cout << "effect: " << std::endl;

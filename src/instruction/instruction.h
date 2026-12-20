@@ -4,7 +4,6 @@
 #include <variant>
 #include "util/overload.h"
 #include "memory/memory.h"
-#include "instruction/effect.h"
 #include "register/register_file.h"
 
 namespace sim {
@@ -92,6 +91,4 @@ namespace sim {
         LoadUpperImm,
         IllegalInstruction
     >;
-
-    Effect get_effect(const Instruction& instr);
-}
+} // namespace sim
