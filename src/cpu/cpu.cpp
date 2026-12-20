@@ -17,7 +17,7 @@ namespace sim {
     }
 
     std::uint32_t Cpu::Fetch() {
-        auto r = memory_->Read(pc_);
+        auto r = memory_->Read(pc_, AccessSize::Word);
         ++pc_;
         if (r == std::nullopt) {
             // illegal pc_ state:
@@ -57,18 +57,21 @@ namespace sim {
         }
 
         if (e.reg_write.has_value()) {
-            register_file_.Write(e.reg_write->reg, e.reg_write->value);
+            register_file_->Write(e.reg_write->reg, e.reg_write->value);
         }
         if (e.mem_write.has_value()) {
             // may need reworking when we switch memory to bytes
-            memory_.Write(e.mem_write->addr, e.mem_write->value);
+            memory_->Write(e.mem_write->addr, e.mem_write->value, e.mem_write->access_size);
         }
         if (e.mem_read.has_value()) {
-            RegisterValue value = memory_.Read(e.mem_read->addr);
-            register_file_.Write(e.mem_read->dest, value);
+            auto value = memory_->Read(e.mem_read->addr, e.mem_read->access_size);
+            if (!value.has_value()) {
+                throw std::invalid_argument("bad memory location");
+            }
+            register_file_->Write(e.mem_read->dest, *value);
         }
         if (e.branch_outcome.has_value()) {
-            if (taken) {
+            if (e.branch_outcome->taken) {
                 pc_ = e.branch_outcome->target;
             }
         }

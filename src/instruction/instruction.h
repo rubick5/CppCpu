@@ -39,13 +39,13 @@ namespace sim {
         RegIndex dest;
         Immediate dest_offset;
         RegIndex src;
-        std::uint8_t byte_count;
+        AccessSize access_size;
     };
     struct Load {
         RegIndex dest;
         RegIndex src;
         Immediate src_offset;
-        std::uint8_t byte_count;
+        AccessSize access_size;
         bool zero_extend;
     };
     struct Branch {

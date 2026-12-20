@@ -13,10 +13,11 @@ namespace sim {
     struct MemWrite {
         MemoryAddress addr;
         std::uint32_t value; // RegisterValue? Word?
-        std::uint8_t size;   // this is big enough but it's kinda arbitrary...
+        AccessSize access_size;
     };
     struct MemRead {
         MemoryAddress addr;
+        AccessSize access_size;
         RegIndex dest;
     };
     struct RegWrite {
@@ -75,7 +76,7 @@ namespace sim {
             hex(effect.mem_write->value);
             std::cout << " (" << static_cast<std::int32_t>(effect.mem_write->value) << ")"
                       // uint8_t would print as a character, so widen it first
-                      << ", size = " << static_cast<unsigned>(effect.mem_write->size) << " bytes";
+                      << ", size = " << static_cast<unsigned>(effect.mem_write->access_size) << " bytes";
         } else {
             std::cout << "NONE";
         }

@@ -7,13 +7,24 @@
 
 
 namespace sim {
-    using MemoryAddress = std::uint32_t;
+    using Word = std::uint32_t;
+    using MemoryAddress = Word;
+
+    enum class AccessSize : std::uint8_t {
+        Byte = 1,
+        Half = 2,
+        Word = 4,
+    };
+
+    constexpr size_t access_bytes(AccessSize a) {
+        return static_cast<size_t>(a);
+    }
 
     class Memory {
       public:
         virtual ~Memory() = default;
 
-        virtual void Write(MemoryAddress loc, std::uint32_t val) = 0;
-        virtual std::optional<std::uint32_t> Read(MemoryAddress loc) = 0;
+        virtual void Write(MemoryAddress loc, std::uint32_t val, AccessSize size) = 0;
+        virtual std::optional<std::uint32_t> Read(MemoryAddress loc, AccessSize size) = 0;
     };
 } // namespace sim

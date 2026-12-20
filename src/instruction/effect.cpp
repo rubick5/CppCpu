@@ -35,6 +35,7 @@ namespace sim {
                 .mem_read  = MemRead {
                     .addr = (ctx.rs1 + load.src_offset),
                     .dest = load.dest,
+                    .access_size = load.access_size,
                 },
                 .branch_outcome = std::nullopt,
                 .trap = std::nullopt,

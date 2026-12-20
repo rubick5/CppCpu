@@ -38,26 +38,26 @@ namespace sim {
             std::uint32_t funct3 = fields::funct3(instr);
             std::uint32_t rs1 = fields::rs1(instr);
             std::int32_t imm = fields::immI(instr);
-
-            std::uint8_t byte_count;
+            
+            AccessSize access_size;
             bool zero_extend = false;
 
             switch (funct3) {
                 case 0: // load byte
-                    byte_count = 1;
+                    access_size = AccessSize::Byte;
                     break;
                 case 1: // load half
-                    byte_count = 2;
+                    access_size = AccessSize::Half;
                     break;
                 case 2: // load word
-                    byte_count = 4;
+                    access_size = AccessSize::Word;
                     break;
                 case 4: // load byte (unsigned)
-                    byte_count = 1;
+                    access_size = AccessSize::Byte;
                     zero_extend = true;
                     break;
                 case 5: // load half (unsigned)
-                    byte_count = 2;
+                    access_size = AccessSize::Half;
                     zero_extend = true;
                     break;
                 default:
@@ -68,7 +68,7 @@ namespace sim {
                 .dest = reg_from_uint32(rd),
                 .src = reg_from_uint32(rs1),
                 .src_offset = imm_from_int32(imm),
-                .byte_count = byte_count,
+                .access_size = access_size,
                 .zero_extend = zero_extend,
             };
         }

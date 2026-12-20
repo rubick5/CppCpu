@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include "memory/memory.h"
 #include "memory/array_based_memory.h"
+#include "instruction/effect.h"
 #include "instruction/instruction.h"
 #include "register/register_file.h"
 

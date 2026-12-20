@@ -12,7 +12,7 @@ inline constexpr std::uint32_t kLoadLw       = 0x00852283;  // lw    x5, 8(x10) 
 int main() {
     auto abm = std::make_unique<sim::ArrayBasedMemory>();
 
-    abm->Write(sim::MemoryAddress{0}, kLoadLw);
+    abm->Write(sim::MemoryAddress{0}, kLoadLw, sim::AccessSize::Word);
 
     sim::Cpu cpu = sim::Cpu(std::move(abm));
     cpu.Cycle(/*logging =*/ true);
