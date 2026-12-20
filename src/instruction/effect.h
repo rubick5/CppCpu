@@ -21,7 +21,7 @@ namespace sim {
     };
     struct RegWrite {
         RegIndex reg;
-        std::uint32_t value;
+        RegisterValue value;
     };
     enum class Trap {
         Ecall,
@@ -29,7 +29,7 @@ namespace sim {
         IllegalInstruction,
     };
     struct BranchOutcome {
-        std::uint32_t target;
+        MemoryAddress target;
         bool taken;
     };
 

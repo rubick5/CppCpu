@@ -15,6 +15,7 @@ namespace sim {
         Cpu();
         explicit Cpu(std::unique_ptr<Memory> mem);
         void Cycle(bool logging = false);
+        void CommitEffect(Effect e);
 
       private:
         std::unique_ptr<Memory> memory_;
