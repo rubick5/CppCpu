@@ -37,4 +37,4 @@ namespace sim {
             std::cout << "effect: " << std::endl;
         }
     }
-}
+} // namespace sim

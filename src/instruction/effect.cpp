@@ -1,6 +1,8 @@
 #include <variant>
+#include <stdexcept>
 #include "effect.h"
 #include "instruction/instruction.h"
+#include "register/register_file.h"
 #include "util/overload.h"
 
 namespace sim {

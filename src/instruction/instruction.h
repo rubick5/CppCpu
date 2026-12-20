@@ -12,13 +12,6 @@ namespace sim {
         return imm;
     }
 
-    struct ExecutionCtx {
-        RegisterFile& regs;
-        Memory& mem;
-        std::uint32_t& pc;
-    };
-
-
     enum class AluOp {
         Add, Sub, Xor, Or, And,
         ShiftLeftLogical, ShiftRightLogical, ShiftRightArith,

@@ -17,11 +17,26 @@ namespace sim {
         MemoryAddress addr;
         RegIndex r;
     };
+    struct RegWrite {
+        RegIndex reg;
+        std::uint32_t value;
+    };
+    enum class Trap {
+        Ecall,
+        Ebreak,
+        IllegalInstruction,
+    };
+    struct BranchOutcome {
+        std::uint32_t target;
+        bool taken;
+    };
+
     struct Effect {
-        std::optional<std::pair<RegIndex, std::uint32_t>> reg_write;
+        std::optional<RegWrite> reg_write;
         std::optional<MemWrite> mem_write;      // {addr, size, value}
         std::optional<MemRead>  mem_read;       // the load's target register is filled in later
         std::optional<std::uint32_t> next_pc;   // branches and jumps
+        std::optional<Trap> trap;
     };
-    Effect effect_from(const Instruction instr);
+    Effect effect_from(const Instruction& instr);
 }
