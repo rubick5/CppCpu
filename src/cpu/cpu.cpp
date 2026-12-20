@@ -3,15 +3,18 @@
 #include "instruction/instruction.h"
 #include "instruction/effect.h"
 #include "cpu/decode.h"
+#include "register/array_register_file.h"
 
 
 namespace sim {
     Cpu::Cpu() : pc_(0) {
         memory_ = std::make_unique<ArrayBasedMemory>();
+        register_file_ = std::make_unique<ArrayRegisterFile>();
     }
 
-    Cpu::Cpu(std::unique_ptr<Memory> mem) :
-        memory_(std::move(mem)), pc_(0) {}
+    Cpu::Cpu(std::unique_ptr<Memory> mem) : memory_(std::move(mem)), pc_(0) {
+        register_file_ = std::make_unique<ArrayRegisterFile>();
+    }
 
     std::uint32_t Cpu::Fetch() {
         auto r = memory_->Read(pc_);

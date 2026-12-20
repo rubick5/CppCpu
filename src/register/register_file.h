@@ -4,6 +4,7 @@
 #include <cassert>
 
 namespace sim {
+    constexpr std::size_t kNumRegisters = 32;
     using RegIndex = size_t;
     using RegisterValue = std::uint32_t;
 
@@ -13,10 +14,10 @@ namespace sim {
     }
     class RegisterFile {
       public:
-        virtual ~RegisterFile = default;
+        virtual ~RegisterFile() = default;
 
         virtual void Write(RegIndex reg_index, RegisterValue val) = 0;
-        virtual RegisterValue Read(RegIndex reg_index) = 0;
+        virtual RegisterValue Read(RegIndex reg_index) const = 0;
     };
 
 }

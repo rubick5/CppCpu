@@ -2,6 +2,4 @@
 #include "instruction.h"
 #include "instruction/effect.h"
 
-namespace sim {
-   
-}
+namespace sim {}

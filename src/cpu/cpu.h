@@ -19,7 +19,7 @@ namespace sim {
       private:
         std::unique_ptr<Memory> memory_;
         MemoryAddress pc_;
-        RegisterFile register_file_;
+        std::unique_ptr<RegisterFile> register_file_;
         std::uint32_t Fetch();
         void Execute();
         void LogStatus();
