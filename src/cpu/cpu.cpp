@@ -105,7 +105,6 @@ namespace sim {
     }
 
     void Cpu::Cycle(bool logging) {
-        MemoryAddress current_pc = pc_;
         std::uint64_t instr_code = Fetch();
         Instruction instr = decode(instr_code);
 
@@ -138,9 +137,14 @@ namespace sim {
             memory_->Write(e.mem_write->addr, e.mem_write->value, e.mem_write->access_size);
         }
         if (e.mem_read.has_value()) {
-            auto value = memory_->Read(e.mem_read->addr, e.mem_read->access_size);
+            std::optional<std::uint32_t> value = memory_->Read(e.mem_read->addr, e.mem_read->access_size);
             if (!value.has_value()) {
                 throw std::invalid_argument("bad memory location");
+            }
+            if (e.mem_read->extend == Extend::Sign) {
+                // *8 to turn bytes into bits
+                unsigned width = 8 * access_bytes(e.mem_reaad->access_size);
+                *value = static_cast<std::uint32_t>(bits::sign_extend(*value, width);
             }
             register_file_->Write(e.mem_read->dest, *value);
         }
