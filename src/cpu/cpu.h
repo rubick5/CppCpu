@@ -18,6 +18,9 @@ namespace sim {
         void Cycle(bool logging = false);
         void CommitEffect(Effect e);
 
+        const Memory& memory() const [[clang::lifetimebound]] { return *memory_; }
+        const RegisterFile& register_file() const [[clang::lifetimebound]] { return *register_file_; }
+
       private:
         std::unique_ptr<Memory> memory_;
         MemoryAddress pc_;

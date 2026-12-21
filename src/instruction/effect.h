@@ -10,6 +10,12 @@
 #include "memory/memory.h"
 
 namespace sim {
+
+    enum class Extend {
+        Zero,
+        Sign
+    };
+
     struct MemWrite {
         MemoryAddress addr;
         std::uint32_t value; // RegisterValue? Word?
@@ -17,8 +23,9 @@ namespace sim {
     };
     struct MemRead {
         MemoryAddress addr;
-        AccessSize access_size;
         RegIndex dest;
+        AccessSize access_size;
+        Extend extend;
     };
     struct RegWrite {
         RegIndex reg;
