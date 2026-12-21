@@ -4,6 +4,7 @@
 #include <optional>
 #include <unordered_map>
 #include "util/map_util.h"
+#include <span>
 
 
 namespace sim {
@@ -26,5 +27,7 @@ namespace sim {
 
         virtual void Write(MemoryAddress loc, std::uint32_t val, AccessSize size) = 0;
         virtual std::optional<std::uint32_t> Read(MemoryAddress loc, AccessSize size) = 0;
+        virtual std::vector<std::uint8_t> ReadRange(MemoryAddress start, size_t length) = 0;
+        virtual void WriteRange(std::span<std::uint8_t> elems, MemoryAddress start) = 0;
     };
 } // namespace sim
