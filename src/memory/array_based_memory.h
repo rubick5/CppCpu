@@ -4,13 +4,14 @@
 #include "memory/memory.h"
 #include <span>
 #include <algorithm>
+#include <stdexcept>
 
 namespace sim {
     class ArrayBasedMemory : public Memory {
       public:
         void Write(MemoryAddress loc, Word val, AccessSize size) override {
             size_t bytes = access_bytes(size);
-            if (loc + bytes > mem_arr_.size()) {
+            if (loc > mem_arr_.size() - bytes) {
                 return;
             }
 
@@ -22,7 +23,7 @@ namespace sim {
 
         std::optional<std::uint32_t> Read(MemoryAddress loc, AccessSize size) override {
             size_t bytes = access_bytes(size);
-            if (loc + bytes > mem_arr_.size()) {
+            if (loc > mem_arr_.size() - bytes) {
                 return std::nullopt;
             }
             std::uint32_t result = 0;
@@ -36,7 +37,7 @@ namespace sim {
         }
 
         std::vector<std::uint8_t> ReadRange(MemoryAddress start, size_t length) override {
-            if (start + length > mem_arr_.size()) {
+            if (length > mem_arr_.size() || start > mem_arr_.size() - length) {
                 throw std::invalid_argument("reading range reaches outside of memory");
             }
             std::vector<std::uint8_t> result;
@@ -48,7 +49,7 @@ namespace sim {
         }
 
         void WriteRange(std::span<std::uint8_t> elems, MemoryAddress start) override {
-            if (start + elems.size() > mem_arr_.size()) {
+            if (elems.size() > mem_arr_.size() || start > mem_arr_.size() - elems.size()) {
                 throw std::invalid_argument("writing range reaches outside of memory");
             }
             std::copy(elems.begin(), elems.end(), mem_arr_.begin() + start);
@@ -56,5 +57,6 @@ namespace sim {
 
       private:
         std::array<std::uint8_t, 4096> mem_arr_{};
+        static_assert(sizeof(mem_arr_) >= 4, "memory must fit a word");
     };
 } // namespace sim
