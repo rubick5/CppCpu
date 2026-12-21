@@ -144,10 +144,11 @@ namespace sim {
             }
             register_file_->Write(e.mem_read->dest, *value);
         }
-        if (e.branch_outcome.has_value()) {
-            if (e.branch_outcome->taken) {
+
+        if (e.branch_outcome.has_value() && e.branch_outcome->taken) {
                 pc_ = e.branch_outcome->target;
-            }
+        } else {
+            pc_ += 4; // advances by one word in memory
         }
     }
 } // namespace sim
