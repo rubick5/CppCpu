@@ -166,8 +166,60 @@ namespace sim {
             };
         }
 
-        Instruction decode_reg_op([[maybe_unused]] std::uint32_t instr) {
-            throw std::logic_error("decode_reg_op: not implemented");
+        std::optional<RegOp> decode_reg_op([[maybe_unused]] std::uint32_t instr) {
+            std::uint32_t rs1 = fields::rs1(instr);
+            std::uint32_t rs2 = fields::rs2(instr);
+            std::uint32_t rd = fields::rd(instr);
+            std::uint32_t funct3 = fields::funct3(instr);
+            std::uint32_t funct7 = fields::funct7(instr);
+            AluOp op;
+            switch (funct3) {
+                case 0: // add or sub
+                    if (funct7 == 0x0) {
+                        op = AluOp::Add;
+                    } else if (funct7 == 0x20) {
+                        op = AluOp::Sub;
+                    } else {
+                        return std::nullopt;
+                    }
+                    break;
+                case 4: // xor
+                    op =  AluOp::Xor;
+                    break;
+                case 6: // or
+                    op = AluOp::Or;
+                    break;
+                case 7:
+                    op = AluOp::And;
+                    break;
+                case 1: // shift left logical
+                    op = AluOp::ShiftLeftLogical;
+                    break;
+                case 5: // shift right logical or right arith
+                    if (funct7 == 0x0) {
+                        op = AluOp::ShiftRightLogical;
+                    } else if (funct7 == 0x20) {
+                        op = AluOp::ShiftRightArith;
+                    } else {
+                        return std::nullopt;
+                    }
+                    break;
+                case 2:
+                    op = AluOp::SetLessThan;
+                    break;
+                case 3:
+                    op = AluOp::SetLessThanU;
+                    break;
+                default:
+                    return std::nullopt;
+            }
+
+            return RegOp {
+                .op = op,
+                .rs1 = rs1,
+                .rs2 = rs2,
+                .rd = rd
+            };
         }
 
         Instruction decode_lui([[maybe_unused]] std::uint32_t instr) {
