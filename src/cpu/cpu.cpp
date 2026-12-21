@@ -132,7 +132,7 @@ namespace sim {
         CommitEffect(e);
     }
 
-    void Cpu::LogStatus() {}
+    void Cpu::LogStatus() const {}
 
     void Cpu::Terminate(StopReason stop_reason) {
         terminated_ = true;

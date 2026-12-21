@@ -22,9 +22,9 @@ namespace sim {
       public:
         Cpu();
         explicit Cpu(std::unique_ptr<Memory> mem);
-        RegisterValue exit_code() { return exit_code_; }
-        StopReason GetStopReason() { return stop_reason_; }
-        bool terminated() { return terminated_; }
+        RegisterValue exit_code() const { return exit_code_; }
+        StopReason GetStopReason() const { return stop_reason_; }
+        bool terminated() const { return terminated_; }
         void Cycle(bool logging = false);
         void Run(bool logging = false) {
             while (!terminated_) {
@@ -46,7 +46,7 @@ namespace sim {
         std::uint32_t Fetch() const;
         void Execute();
         void Terminate(StopReason stop_reason);
-        void LogStatus();
+        void LogStatus() const;
         void HandleEcall();
         EffectContext GetEffectContext(Instruction instr);
     };
