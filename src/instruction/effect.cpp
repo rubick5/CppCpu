@@ -6,18 +6,14 @@
 #include "util/overload.h"
 
 namespace sim {
-     /*
-    std::string describe(const Instruction& inst) {
-      return std::visit(overloaded{
-          [](const Sw& _)   { return std::string("sw"); },
-          [](const Lw& _)   { return std::string("lw"); },
-          [](const Addi& _) { return std::string("addi"); },
-          [](const Beq& _)  { return std::string("beq"); },
-      }, inst);
-    } */
     namespace {
         Effect from_reg_op_imm(const RegOpImm& reg_op_imm, EffectContext ctx) {
-            throw std::logic_error("from_reg_op_imm not yet implemented");
+            return Effect {
+                .reg_write = RegWrite {
+                    .reg = reg_op_imm.rd,
+                    .value = alu::eval(reg_op_imm.op, ctx.rs1, ctx.rs2),
+                },
+            };
         }
 
         Effect from_reg_op(const RegOp& reg_op, EffectContext ctx) {

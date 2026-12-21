@@ -5,6 +5,7 @@
 #include "util/overload.h"
 #include "memory/memory.h"
 #include "register/register_file.h"
+#include "instruction/alu.h"
 
 namespace sim {
     typedef std::int32_t Immediate;
@@ -14,11 +15,6 @@ namespace sim {
 
     constexpr size_t kImmWidthIType = 12;
 
-    enum class AluOp {
-        Add, Sub, Xor, Or, And,
-        ShiftLeftLogical, ShiftRightLogical, ShiftRightArith,
-        SetLessThan, SetLessThanU,
-    };
     enum class BranchCond {
         Equal,
         NotEqual,

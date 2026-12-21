@@ -100,6 +100,7 @@ namespace sim {
                     if (fields::funct7(instr) != 0) {
                         return std::nullopt;
                     }
+                    imm = fields::shamt(instr);
                     op = AluOp::ShiftLeftLogical;
                     break;
                 case 5: // srli or srai

@@ -33,8 +33,8 @@ namespace sim {
         }
         void CommitEffect(Effect e);
 
-        const Memory& memory() const [[clang::lifetimebound]] { return *memory_; }
-        const RegisterFile& register_file() const [[clang::lifetimebound]] { return *register_file_; }
+        Memory& memory() const [[clang::lifetimebound]] { return *memory_; }
+        RegisterFile& register_file() const [[clang::lifetimebound]] { return *register_file_; }
 
       private:
         std::unique_ptr<Memory> memory_;
