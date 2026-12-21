@@ -56,12 +56,28 @@ namespace sim {
             throw std::logic_error("from_jump_link_register not yet implemented");
         }
 
-            Effect from_load_upper_imm(const LoadUpperImm& load_upper_imm, EffectContext ctx) {
+        Effect from_load_upper_imm(const LoadUpperImm& load_upper_imm, EffectContext ctx) {
             throw std::logic_error("from_load_upper_imm not yet implemented");
         }
 
+        Effect from_system(const System& system, EffectContext ctx) {
+            return Effect {
+                .reg_write = std::nullopt,
+                .mem_write = std::nullopt,
+                .mem_read = std::nullopt,
+                .branch_outcome = std::nullopt,
+                .trap = (system.op == SystemOp::Ecall) ? Trap::Ecall : Trap::Ebreak,
+            };
+        }
+
         Effect from_illegal_instruction(const IllegalInstruction& illegal_instruction, EffectContext ctx) {
-            throw std::logic_error("from_illegal_instruction not yet implemented");
+            return Effect {
+                .reg_write = std::nullopt,
+                .mem_write = std::nullopt,
+                .mem_read = std::nullopt,
+                .branch_outcome = std::nullopt,
+                .trap = Trap::IllegalInstruction
+            };
         }
     } // namespace
 
@@ -75,6 +91,7 @@ namespace sim {
             [ctx](const JumpLink& jump_link)                  { return from_jump_link(jump_link, ctx); },
             [ctx](const JumpLinkRegister& jump_link_register) { return from_jump_link_register(jump_link_register, ctx); },
             [ctx](const LoadUpperImm& load_upper_imm)         { return from_load_upper_imm(load_upper_imm, ctx); },
+            [ctx](const System& ecall)                         { return from_system(ecall, ctx); },
             [ctx](const IllegalInstruction& illegal_instruction) { return from_illegal_instruction(illegal_instruction, ctx); },
         }, instr);
     }

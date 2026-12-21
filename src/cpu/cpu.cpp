@@ -1,3 +1,4 @@
+#include <format>
 #include <iostream>
 #include "cpu.h"
 #include "instruction/instruction.h"
@@ -20,15 +21,11 @@ namespace sim {
         auto r = memory_->Read(pc_, AccessSize::Word);
         if (r == std::nullopt) {
             // illegal pc_ state:
-            std::cerr << "Illegal pc: " << pc_ << std::endl;
-            exit(1);
+            throw std::invalid_argument(std::format("Illegal pc: {}", pc_));
         }
         return *r;
     }
 
-    void Cpu::LogStatus() {
-        std::cout << "PC: " << pc_ << std::endl;
-    }
     /* struct EffectContext {
         RegisterValue rs1;
         RegisterValue rs2;
@@ -93,6 +90,14 @@ namespace sim {
                         .pc = pc_
                     };
                 },
+                [this](const System& i) {
+                    // register A7 is convention for system calls
+                    return EffectContext {
+                        .rs1 = std::nullopt,
+                        .rs2 = std::nullopt,
+                        .pc = pc_,
+                    };
+                },
                 [this](const IllegalInstruction& i) {
                     return EffectContext {
                         .rs1 = std::nullopt,
@@ -105,6 +110,12 @@ namespace sim {
     }
 
     void Cpu::Cycle(bool logging) {
+        if (terminated_) {
+            if (logging) {
+                std::cout << "Cycle attempted after termination..." << std::endl;
+            }
+            return;
+        }
         std::uint64_t instr_code = Fetch();
         Instruction instr = decode(instr_code);
 
@@ -121,12 +132,37 @@ namespace sim {
         CommitEffect(e);
     }
 
+    void Cpu::LogStatus() {}
+
+    void Cpu::Terminate() {
+        terminated_ = true;
+        exit_code_ = register_file_->Read(kRegA0);
+    }
+
+    void Cpu::HandleEcall() {
+        RegisterValue call_value = register_file_->Read(kRegA7);
+        if (call_value == kExitValue) {
+            Terminate();
+        } else {
+            std::cout << "weird ecall not 97\n";
+        }
+    }
+
     void Cpu::CommitEffect(Effect e) {
         // we can go through each field in turn (order doesn't matter, it
         // only would for some made-up invalid instruction?)
         if (e.trap.has_value()) {
-            std::cout << "implement traps later..." << std::endl;
-            return;
+            switch (*e.trap) {
+                case Trap::Ecall:
+                    HandleEcall();
+                    return;
+                case Trap::Ebreak:
+                    std::cout << "ebreak happened...\n";
+                    return;
+                case Trap::IllegalInstruction:
+                    std::cout << "illegal happened...\n";
+                    return;
+            }
         }
 
         if (e.reg_write.has_value()) {

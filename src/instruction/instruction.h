@@ -71,6 +71,12 @@ namespace sim {
         Immediate imm;
     };
 
+    enum class SystemOp {
+        Ecall, Ebreak,
+    };
+
+    struct System { SystemOp op; };
+
     struct IllegalInstruction {};
 
     using Instruction = std::variant<
@@ -82,6 +88,7 @@ namespace sim {
         JumpLink,
         JumpLinkRegister,
         LoadUpperImm,
+        System,
         IllegalInstruction
     >;
 } // namespace sim

@@ -109,8 +109,19 @@ namespace sim {
             throw std::logic_error("decode_jal: not implemented");
         }
 
-        Instruction decode_system([[maybe_unused]] std::uint32_t instr) {
-            throw std::logic_error("decode_system: not implemented");
+        std::optional<System> decode_system([[maybe_unused]] std::uint32_t instr) {
+            std::uint32_t funct7 = fields::immI(instr);
+            if (fields::funct3(instr) != 0) {
+                return std::nullopt;
+            }
+            switch (funct7) {
+                case 0:
+                    return System { SystemOp::Ecall };
+                case 1:
+                    return System { SystemOp::Ebreak };
+                default:
+                    return std::nullopt;
+            }
         }
     } // namespace
 

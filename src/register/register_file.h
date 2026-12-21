@@ -8,6 +8,10 @@ namespace sim {
     using RegIndex = size_t;
     using RegisterValue = std::uint32_t;
 
+    constexpr RegIndex kRegA7 = 17;
+    constexpr RegIndex kRegA0 = 10;
+
+
     constexpr RegIndex reg_from_uint32(std::uint32_t raw) {
         assert(raw < 32);
         return static_cast<RegIndex>(raw);
