@@ -276,6 +276,7 @@ namespace sim {
                 .rs1 = reg_from_uint32(rs1),
                 .rs2 = reg_from_uint32(rs2),
                 .imm = imm_from_int32(imm),
+                .mode = mode,
             };
         }
 

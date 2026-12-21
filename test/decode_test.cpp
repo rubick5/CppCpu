@@ -100,6 +100,46 @@ namespace {
         field("rd",  got->rd,  want.rd);
     }
 
+    const char* cond_name(BranchCond cond) {
+        switch (cond) {
+            case BranchCond::Equal:          return "Equal";
+            case BranchCond::NotEqual:       return "NotEqual";
+            case BranchCond::LessThan:       return "LessThan";
+            case BranchCond::GreaterOrEqual: return "GreaterOrEqual";
+        }
+        return "unknown BranchCond";
+    }
+
+    const char* mode_name(Comparison mode) {
+        return mode == Comparison::Signed ? "Signed" : "Unsigned";
+    }
+
+    // mode is only checked for LessThan and GreaterOrEqual: equality is the
+    // same signed or unsigned, so beq and bne may use either.
+    void check_branch(const char* name, std::uint32_t bits, Branch want) {
+        Instruction got_instr = decode(bits);
+        const Branch* got = std::get_if<Branch>(&got_instr);
+        if (got == nullptr) {
+            fail(name, "did not decode to a Branch (variant index " + std::to_string(got_instr.index()) + ")");
+            return;
+        }
+        if (got->cond != want.cond) {
+            fail(name, std::string("cond = ") + cond_name(got->cond) + ", want " + cond_name(want.cond));
+        }
+        bool ordered = want.cond == BranchCond::LessThan || want.cond == BranchCond::GreaterOrEqual;
+        if (ordered && got->mode != want.mode) {
+            fail(name, std::string("mode = ") + mode_name(got->mode) + ", want " + mode_name(want.mode));
+        }
+        auto field = [&](const char* field_name, long long g, long long w) {
+            if (g != w) {
+                fail(name, std::string(field_name) + " = " + std::to_string(g) + ", want " + std::to_string(w));
+            }
+        };
+        field("rs1", got->rs1, want.rs1);
+        field("rs2", got->rs2, want.rs2);
+        field("imm", got->imm, want.imm);
+    }
+
     void check_store(const char* name, std::uint32_t bits, Store want) {
         Instruction got_instr = decode(bits);
         const Store* got = std::get_if<Store>(&got_instr);
@@ -302,6 +342,64 @@ namespace {
         check_illegal("srl with funct7=0x10",          0x207352B3);
         check_illegal("sra with funct7=0x21",          0x427352B3);
     }
+
+    // ---- branches ---------------------------------------------------------
+    // Branch initializers are {cond, rs1, rs2, imm, mode}; imm is the offset
+    // in bytes from the branch itself.
+
+    void branch_each_condition() {
+        using enum BranchCond;
+        using enum Comparison;
+        check_branch("beq x5, x6, 8",      0x00628463, {Equal,          5,  6,  8,  Unsigned});
+        check_branch("bne x7, x8, 12",     0x00839663, {NotEqual,       7,  8,  12, Unsigned});
+        check_branch("blt x9, x10, 16",    0x00A4C863, {LessThan,       9,  10, 16, Signed});
+        check_branch("bge x11, x12, 20",   0x00C5DA63, {GreaterOrEqual, 11, 12, 20, Signed});
+        check_branch("bltu x13, x14, 24",  0x00E6EC63, {LessThan,       13, 14, 24, Unsigned});
+        check_branch("bgeu x15, x16, 28",  0x0107FE63, {GreaterOrEqual, 15, 16, 28, Unsigned});
+    }
+
+    // B-type scatters the offset: imm[12] is bit 31, imm[10:5] bits 30:25,
+    // imm[4:1] bits 11:8 and imm[11] bit 7. imm[0] is always 0 and not stored.
+    // Each piece on its own, then all of them with alternating bit patterns.
+    void branch_offset_pieces() {
+        using enum BranchCond;
+        using enum Comparison;
+        check_branch("beq x5, x6, 0",      0x00628063, {Equal, 5, 6, 0,     Unsigned});
+        check_branch("beq x5, x6, 2",      0x00628163, {Equal, 5, 6, 2,     Unsigned});   // lowest bit of imm[4:1]
+        check_branch("beq x5, x6, 30",     0x00628F63, {Equal, 5, 6, 30,    Unsigned});   // all of imm[4:1]
+        check_branch("beq x5, x6, 32",     0x02628063, {Equal, 5, 6, 32,    Unsigned});   // lowest bit of imm[10:5]
+        check_branch("beq x5, x6, 2016",   0x7E628063, {Equal, 5, 6, 2016,  Unsigned});   // all of imm[10:5]
+        check_branch("beq x5, x6, 2048",   0x006280E3, {Equal, 5, 6, 2048,  Unsigned});   // imm[11], not the sign
+        check_branch("beq x5, x6, 0x554",  0x54628A63, {Equal, 5, 6, 0x554, Unsigned});
+        check_branch("beq x5, x6, 0xAAA",  0x2A6285E3, {Equal, 5, 6, 0xAAA, Unsigned});
+    }
+
+    // The offset is 13 bits with its sign in imm[12]: small backward branches
+    // (loops) and both ends of the range.
+    void branch_offset_sign_extension() {
+        using enum BranchCond;
+        using enum Comparison;
+        check_branch("beq x5, x6, -2",     0xFE628FE3, {Equal,          5, 6, -2,    Unsigned});
+        check_branch("bne x1, x2, -4",     0xFE209EE3, {NotEqual,       1, 2, -4,    Unsigned});
+        check_branch("bne x5, x6, -2048",  0x806290E3, {NotEqual,       5, 6, -2048, Unsigned});
+        check_branch("blt x3, x4, 4094",   0x7E41CFE3, {LessThan,       3, 4, 4094,  Signed});
+        check_branch("bge x3, x4, -4096",  0x8041D063, {GreaterOrEqual, 3, 4, -4096, Signed});
+    }
+
+    // x0 and x31 in each register slot, and a register compared with itself.
+    void branch_register_edges() {
+        using enum BranchCond;
+        using enum Comparison;
+        check_branch("beq x0, x31, 8",     0x01F00463, {Equal,    0,  31, 8, Unsigned});
+        check_branch("bne x31, x0, 8",     0x000F9463, {NotEqual, 31, 0,  8, Unsigned});   // bnez
+        check_branch("beq x10, x10, 8",    0x00A50463, {Equal,    10, 10, 8, Unsigned});
+    }
+
+    // funct3 = 2 and 3 are the only unused ones.
+    void branch_reserved_funct3_is_illegal() {
+        check_illegal("branch with funct3=2", 0x0062A463);
+        check_illegal("branch with funct3=3", 0x0062B463);
+    }
 } // namespace
 
 int main() {
@@ -322,6 +420,11 @@ int main() {
     reg_op_register_edges();
     reg_op_alternate_funct7_is_illegal_elsewhere();
     reg_op_other_funct7_is_illegal();
+    branch_each_condition();
+    branch_offset_pieces();
+    branch_offset_sign_extension();
+    branch_register_edges();
+    branch_reserved_funct3_is_illegal();
 
     if (failures == 0) {
         std::cout << "decode_test: all checks passed\n";
