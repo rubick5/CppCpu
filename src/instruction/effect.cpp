@@ -11,7 +11,7 @@ namespace sim {
             return Effect {
                 .reg_write = RegWrite {
                     .reg = reg_op_imm.rd,
-                    .value = alu::eval(reg_op_imm.op, ctx.rs1, ctx.rs2),
+                    .value = alu::eval(reg_op_imm.op, ctx.rs1.value(), reg_op_imm.imm),
                 },
             };
         }

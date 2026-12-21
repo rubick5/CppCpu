@@ -1,3 +1,5 @@
+#pragma once
+
 #include "register/register_file.h"
 
 
@@ -30,10 +32,17 @@ namespace sim::alu {
                 return operand1 >> operand2;
             case AluOp::ShiftRightArith: {
                 std::int32_t x = static_cast<std::int32_t>(operand1);
-                std::uint32_t shamt = operand2 & 01F;
+                std::uint32_t shamt = operand2 & 0x1F;
                 std::int32_t result = x >> shamt;
-                return reg_from_uint32(static_cast<uint32_t>(result));
+                return static_cast<RegisterValue>(result);
             }
+            case AluOp::SetLessThan: {
+                std::int32_t s1 = static_cast<std::int32_t>(operand1);
+                std::int32_t s2 = static_cast<std::int32_t>(operand2);
+                return (s1 < s2) ? 1 : 0;
+            }
+            case AluOp::SetLessThanU:
+                return (operand1 < operand2) ? 1 : 0;
         }
     }
 }
