@@ -35,9 +35,9 @@ namespace {
                 fail(name, std::string(field_name) + " = " + std::to_string(g) + ", want " + std::to_string(w));
             }
         };
-        field("dest",        got->dest,                                    want.dest);
-        field("src",         got->src,                                     want.src);
-        field("src_offset",  got->src_offset,                              want.src_offset);
+        field("rd",          got->rd,                                      want.rd);
+        field("rs1",         got->rs1,                                     want.rs1);
+        field("imm",         got->imm,                                     want.imm);
         field("access_size", static_cast<long long>(got->access_size),     static_cast<long long>(want.access_size));
         field("zero_extend", got->zero_extend,                             want.zero_extend);
     }
@@ -52,7 +52,7 @@ namespace {
     // ---- loads ------------------------------------------------------------
 
     void load_each_width_and_signedness() {
-        //          name             encoding     dest src offset size              zero_extend
+        //          name             encoding     rd   rs1 imm    size              zero_extend
         check_load("lb x5, 8(x10)",   0x00850283, {5,  10, 8, AccessSize::Byte, false});
         check_load("lh x6, 2(x11)",   0x00259303, {6,  11, 2, AccessSize::Half, false});
         check_load("lw x5, 8(x10)",   test_inst::kLoadLw,

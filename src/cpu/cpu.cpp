@@ -16,9 +16,8 @@ namespace sim {
         register_file_ = std::make_unique<ArrayRegisterFile>();
     }
 
-    std::uint32_t Cpu::Fetch() {
+    std::uint32_t Cpu::Fetch() const {
         auto r = memory_->Read(pc_, AccessSize::Word);
-        ++pc_;
         if (r == std::nullopt) {
             // illegal pc_ state:
             std::cerr << "Illegal pc: " << pc_ << std::endl;
@@ -30,15 +29,90 @@ namespace sim {
     void Cpu::LogStatus() {
         std::cout << "PC: " << pc_ << std::endl;
     }
+    /* struct EffectContext {
+        RegisterValue rs1;
+        RegisterValue rs2;
+        MemoryAddress pc;
+    }; */
+    EffectContext Cpu::GetEffectContext(Instruction instr) {
+        return std::visit(
+            overloaded {
+                [this](const RegOpImm& i) {
+                    return EffectContext {
+                        .rs1 = register_file_->Read(i.rs1),
+                        .rs2 = std::nullopt,
+                        .pc = pc_
+                    };
+                },
+                [this](const RegOp& i) {
+                    return EffectContext {
+                        .rs1 = register_file_->Read(i.rs1),
+                        .rs2 = register_file_->Read(i.rs2),
+                        .pc = pc_
+                    };
+                },
+                [this](const Store& i) {
+                    return EffectContext {
+                        .rs1 = register_file_->Read(i.rs1),
+                        .rs2 = register_file_->Read(i.rs2),
+                        .pc = pc_
+                    };
+                },
+                [this](const Load& i) {
+                    return EffectContext {
+                        .rs1 = register_file_->Read(i.rs1),
+                        .rs2 = std::nullopt,
+                        .pc = pc_
+                    };
+                },
+                [this](const Branch& i) {
+                    return EffectContext {
+                        .rs1 = register_file_->Read(i.rs1),
+                        .rs2 = register_file_->Read(i.rs2),
+                        .pc = pc_
+                    };
+                },
+                [this](const JumpLink& i) {
+                    return EffectContext {
+                        .rs1 = std::nullopt,
+                        .rs2 = std::nullopt,
+                        .pc = pc_
+                    };
+                },
+                [this](const JumpLinkRegister& i) {
+                    return EffectContext {
+                        .rs1 = register_file_->Read(i.rs1),
+                        .rs2 = std::nullopt,
+                        .pc = pc_
+                    };
+                },
+                [this](const LoadUpperImm& i) {
+                    return EffectContext {
+                        .rs1 = std::nullopt,
+                        .rs2 = std::nullopt,
+                        .pc = pc_
+                    };
+                },
+                [this](const IllegalInstruction& i) {
+                    return EffectContext {
+                        .rs1 = std::nullopt,
+                        .rs2 = std::nullopt,
+                        .pc = pc_,
+                    };
+                }
+            }, instr);
+
+    }
 
     void Cpu::Cycle(bool logging) {
         MemoryAddress current_pc = pc_;
         std::uint64_t instr_code = Fetch();
         Instruction instr = decode(instr_code);
 
+        EffectContext effect_context = GetEffectContext(instr);
+
         // placeholders for now, outside of pc
-        EffectContext eff_ctx = EffectContext { .rs1 = 1, .rs2 = 0, .pc = current_pc };
-        Effect e = effect_from(instr, eff_ctx);
+        Effect e = effect_from(instr, effect_context);
         if (logging) {
             LogStatus();
             log_effect(e);

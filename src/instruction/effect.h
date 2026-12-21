@@ -50,8 +50,8 @@ namespace sim {
     };
 
     struct EffectContext {
-        RegisterValue rs1;
-        RegisterValue rs2;
+        std::optional<RegisterValue> rs1;
+        std::optional<RegisterValue> rs2;
         MemoryAddress pc;
     };
     Effect effect_from(const Instruction& instr, EffectContext ctx);

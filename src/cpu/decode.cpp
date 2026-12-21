@@ -65,9 +65,9 @@ namespace sim {
             }
 
             return Load {
-                .dest = reg_from_uint32(rd),
-                .src = reg_from_uint32(rs1),
-                .src_offset = imm_from_int32(imm),
+                .rd = reg_from_uint32(rd),
+                .rs1 = reg_from_uint32(rs1),
+                .imm = imm_from_int32(imm),
                 .access_size = access_size,
                 .zero_extend = zero_extend,
             };

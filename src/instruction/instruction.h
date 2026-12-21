@@ -25,48 +25,48 @@ namespace sim {
     };
     struct RegOpImm {
         AluOp op;
-        RegIndex src;
-        RegIndex dest;
+        RegIndex rs1;
+        RegIndex rd;
         Immediate imm;
     };
     struct RegOp {
         AluOp op;
-        RegIndex r1;
-        RegIndex r2;
-        RegIndex dest;
+        RegIndex rs1;
+        RegIndex rs2;
+        RegIndex rd;
     };
     struct Store {
-        RegIndex dest;
-        Immediate dest_offset;
-        RegIndex src;
+        RegIndex rs1;           // base address register
+        Immediate imm;          // offset from rs1
+        RegIndex rs2;           // register holding the value to store
         AccessSize access_size;
     };
     struct Load {
-        RegIndex dest;
-        RegIndex src;
-        Immediate src_offset;
+        RegIndex rd;
+        RegIndex rs1;
+        Immediate imm;
         AccessSize access_size;
         bool zero_extend;
     };
     struct Branch {
         BranchCond cond;
-        RegIndex r1;
-        RegIndex r2;
+        RegIndex rs1;
+        RegIndex rs2;
         // we don't separately consider the signed-ness of this offset in-struct,
         // we can set it to pos or neg while building the instruction
-        Immediate pc_offset;
+        Immediate imm;
     };
     struct JumpLink {
-        RegIndex dest;
-        Immediate pc_offset;
+        RegIndex rd;
+        Immediate imm;
     };
     struct JumpLinkRegister {
-        RegIndex dest;
-        RegIndex src;
-        Immediate src_offset;
+        RegIndex rd;
+        RegIndex rs1;
+        Immediate imm;
     };
     struct LoadUpperImm {
-        RegIndex dest;
+        RegIndex rd;
         bool add_pc;
         Immediate imm;
     };

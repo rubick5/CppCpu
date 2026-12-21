@@ -32,9 +32,10 @@ namespace sim {
             return Effect {
                 .reg_write = std::nullopt,
                 .mem_write = std::nullopt,
+                // ctx.rs1.value() throws error if the ctx is constructed illegally
                 .mem_read  = MemRead {
-                    .addr = (ctx.rs1 + load.src_offset),
-                    .dest = load.dest,
+                    .addr = (ctx.rs1.value() + load.imm),
+                    .dest = load.rd,
                     .access_size = load.access_size,
                 },
                 .branch_outcome = std::nullopt,

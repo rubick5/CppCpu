@@ -25,9 +25,10 @@ namespace sim {
         std::unique_ptr<Memory> memory_;
         MemoryAddress pc_;
         std::unique_ptr<RegisterFile> register_file_;
-        std::uint32_t Fetch();
+        std::uint32_t Fetch() const;
         void Execute();
         void LogStatus();
+        EffectContext GetEffectContext(Instruction instr);
     };
 
 } // namespace sim
