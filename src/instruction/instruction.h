@@ -12,6 +12,8 @@ namespace sim {
         return imm;
     }
 
+    constexpr size_t kImmWidthIType = 12;
+
     enum class AluOp {
         Add, Sub, Xor, Or, And,
         ShiftLeftLogical, ShiftRightLogical, ShiftRightArith,

@@ -77,8 +77,48 @@ namespace sim {
             throw std::logic_error("decode_miscmem: not implemented");
         }
 
-        Instruction decode_reg_op_imm([[maybe_unused]] std::uint32_t instr) {
-            throw std::logic_error("decode_reg_op_imm: not implemented");
+        std::optional<RegOpImm> decode_reg_op_imm(std::uint32_t instr) {
+            std::uint32_t rs1 = fields::rs1(instr);
+            std::uint32_t rd = fields::rd(instr);
+            std::int32_t imm = fields::immI(instr);
+            std::uint32_t funct3 = fields::funct3(instr);
+            AluOp op;
+            switch (funct3) {
+                case 0:
+                    op = AluOp::Add;
+                    break;
+                case 4:
+                    op = AluOp::Xor;
+                    break;
+                case 6:
+                    op = AluOp::Or;
+                    break;
+                case 7:
+                    op = AluOp::And;
+                    break;
+                case 1:
+                    op = AluOp::ShiftLeftLogical;
+                    break;
+                case 5:
+                    op = AluOp::ShiftRightLogical;
+                    break;
+                case 2:
+                    op = AluOp::SetLessThan;
+                    break;
+                case 3:
+                    op = AluOp::SetLessThanU;
+                    break;
+                default:
+                    return std::nullopt;
+            }
+
+            return RegOpImm {
+                .op = op,
+                .rs1 = reg_from_uint32(rs1),
+                .rd = reg_from_uint32(rd),
+                .imm = imm,
+            };
+
         }
 
         Instruction decode_aui_pc([[maybe_unused]] std::uint32_t instr) {
