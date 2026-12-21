@@ -131,7 +131,7 @@ namespace sim {
                 .op = op,
                 .rs1 = reg_from_uint32(rs1),
                 .rd = reg_from_uint32(rd),
-                .imm = imm,
+                .imm = static_cast<Immediate>(imm),
             };
 
         }
@@ -140,8 +140,30 @@ namespace sim {
             throw std::logic_error("decode_aui_pc: not implemented");
         }
 
-        Instruction decode_store([[maybe_unused]] std::uint32_t instr) {
-            throw std::logic_error("decode_store: not implemented");
+        std::optional<Store> decode_store([[maybe_unused]] std::uint32_t instr) {
+            std::uint32_t rs1 = fields::rs1(instr);
+            std::int32_t imm = fields::immS(instr);
+            std::uint32_t rs2 = fields::rs2(instr);
+            AccessSize access_size;
+            switch (fields::funct3(instr)) {
+                case 0: // sb
+                    access_size = AccessSize::Byte;
+                    break;
+                case 1: // sh
+                    access_size = AccessSize::Half;
+                    break;
+                case 2: // sw
+                    access_size = AccessSize::Word;
+                    break;
+                default:
+                    return std::nullopt;
+            }
+            return Store {
+                .rs1 = rs1,
+                .imm = static_cast<Immediate>(imm),
+                .rs2 = rs2,
+                .access_size = access_size
+            };
         }
 
         Instruction decode_reg_op([[maybe_unused]] std::uint32_t instr) {
