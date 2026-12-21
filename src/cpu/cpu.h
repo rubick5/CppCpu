@@ -12,11 +12,18 @@
 
 namespace sim {
     constexpr std::uint32_t kExitValue = 93;
+
+    enum class StopReason {
+        Exit,
+        Breakpoint,
+        Illegal,
+    };
     class Cpu {
       public:
         Cpu();
         explicit Cpu(std::unique_ptr<Memory> mem);
         RegisterValue exit_code() { return exit_code_; }
+        StopReason GetStopReason() { return stop_reason_; }
         bool terminated() { return terminated_; }
         void Cycle(bool logging = false);
         void Run(bool logging = false) {
@@ -35,9 +42,10 @@ namespace sim {
         std::unique_ptr<RegisterFile> register_file_;
         bool terminated_ = false;
         RegisterValue exit_code_;
+        StopReason stop_reason_;
         std::uint32_t Fetch() const;
         void Execute();
-        void Terminate();
+        void Terminate(StopReason stop_reason);
         void LogStatus();
         void HandleEcall();
         EffectContext GetEffectContext(Instruction instr);

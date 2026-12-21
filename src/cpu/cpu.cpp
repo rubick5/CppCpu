@@ -134,15 +134,16 @@ namespace sim {
 
     void Cpu::LogStatus() {}
 
-    void Cpu::Terminate() {
+    void Cpu::Terminate(StopReason stop_reason) {
         terminated_ = true;
         exit_code_ = register_file_->Read(kRegA0);
+        stop_reason_ = stop_reason;
     }
 
     void Cpu::HandleEcall() {
         RegisterValue call_value = register_file_->Read(kRegA7);
         if (call_value == kExitValue) {
-            Terminate();
+            Terminate(StopReason::Exit);
         } else {
             std::cout << "weird ecall not 97\n";
         }
@@ -157,10 +158,10 @@ namespace sim {
                     HandleEcall();
                     return;
                 case Trap::Ebreak:
-                    std::cout << "ebreak happened...\n";
+                    Terminate(StopReason::Breakpoint);
                     return;
                 case Trap::IllegalInstruction:
-                    std::cout << "illegal happened...\n";
+                    Terminate(StopReason::Illegal);
                     return;
             }
         }

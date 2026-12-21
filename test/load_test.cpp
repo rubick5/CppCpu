@@ -1,10 +1,11 @@
-// Whole-CPU tests for loads: put a program and its data in memory, run
-// Cpu::Cycle() once per instruction, then check the registers. Every run also
+// Whole-CPU tests for loads: put a program and its data in memory, call
+// Cpu::Run() until the program exits, then check the registers. Every run also
 // checks that memory is byte-for-byte unchanged, since loads only read it.
 //
-// There's no ebreak/halt yet, so each test runs exactly as many cycles as it
-// has instructions. Programs start at address 0 (the Cpu's starting PC); data
-// lives at 0x100 and up, well clear of the code.
+// Programs start at address 0 (the Cpu's starting PC). with_program() adds an
+// exit at the end of each one (a7 = 93, the Linux exit syscall, then ecall),
+// so x17 ends up as 93 in every test. Data lives at 0x100 and up, well clear
+// of the code; the 93 itself is stored at 0xF0.
 //
 // Every encoding came from LLVM's RISC-V assembler:
 //   echo 'lb x5, 0x100(x0)' | llvm-mc -triple=riscv32 -mattr=-c -show-encoding
@@ -54,7 +55,15 @@ namespace {
         }
     }
 
-    // Memory with the program's instruction words at 0, 4, 8, ...
+    constexpr RegIndex kA7 = 17;                  // syscall number register
+    constexpr std::uint32_t kSyscallExit = 93;    // Linux exit
+    constexpr MemoryAddress kExitNumberAddr = 0xF0;
+
+    constexpr std::uint32_t kLoadExitNumber = 0x0F002883;   // lw a7, 0xF0(x0)
+    constexpr std::uint32_t kEcall          = 0x00000073;   // ecall
+
+    // Memory with the program's instruction words at 0, 4, 8, ..., followed by
+    // an exit (lw a7, 0xF0(x0); ecall) with 93 stored at 0xF0.
     // The test adds its data with Write() before handing it to the Cpu.
     std::unique_ptr<ArrayBasedMemory> with_program(std::initializer_list<std::uint32_t> program) {
         auto mem = std::make_unique<ArrayBasedMemory>();
@@ -63,18 +72,27 @@ namespace {
             mem->Write(addr, word, AccessSize::Word);
             addr += 4;
         }
+        mem->Write(addr, kLoadExitNumber, AccessSize::Word);
+        mem->Write(addr + 4, kEcall, AccessSize::Word);
+        mem->Write(kExitNumberAddr, kSyscallExit, AccessSize::Word);
         return mem;
     }
 
-    // Runs the given number of cycles. Loads only read memory, so every test
+    // Runs the program until it exits. Loads only read memory, so every test
     // also checks that all of memory (program and data) is exactly as it was
     // before the run.
-    void run(const char* test, Cpu& cpu, int cycles) {
+    //
+    // If the program never exits (e.g. a trap that doesn't halt yet), Run()
+    // never returns; the ctest timeout in CMakePresets.json fails the test.
+    void run(const char* test, Cpu& cpu) {
         std::vector<std::uint8_t> before = cpu.memory().ReadRange(0, kMemSize);
-        for (int i = 0; i < cycles; ++i) {
-            cpu.Cycle();
-        }
+        cpu.Run();
         std::vector<std::uint8_t> after = cpu.memory().ReadRange(0, kMemSize);
+
+        if (!cpu.terminated()) {
+            ++failures;
+            std::cerr << "FAIL " << test << ": Run() returned but the cpu isn't terminated\n";
+        }
 
         for (MemoryAddress addr = 0; addr < kMemSize; ++addr) {
             if (after[addr] != before[addr]) {
@@ -97,7 +115,7 @@ namespace {
         mem->Write(0x100, 0x80, AccessSize::Byte);
         mem->Write(0x101, 0x7F, AccessSize::Byte);
         Cpu cpu(std::move(mem));
-        run("byte_loads", cpu, 3);
+        run("byte_loads", cpu);
 
         check_reg("lb of 0x80", cpu, 5, 0xFFFFFF80);
         check_reg("lbu of 0x80", cpu, 6, 0x00000080);
@@ -114,7 +132,7 @@ namespace {
         mem->Write(0x104, 0x8001, AccessSize::Half);
         mem->Write(0x106, 0x7FFF, AccessSize::Half);
         Cpu cpu(std::move(mem));
-        run("half_loads", cpu, 3);
+        run("half_loads", cpu);
 
         check_reg("lh of 0x8001", cpu, 5, 0xFFFF8001);
         check_reg("lhu of 0x8001", cpu, 6, 0x00008001);
@@ -131,7 +149,7 @@ namespace {
         mem->Write(0x10A, 0xBE, AccessSize::Byte);
         mem->Write(0x10B, 0xEF, AccessSize::Byte);
         Cpu cpu(std::move(mem));
-        run("word_load", cpu, 1);
+        run("word_load", cpu);
 
         check_reg("lw", cpu, 5, 0xEFBEADDE);
     }
@@ -151,7 +169,7 @@ namespace {
         mem->Write(0x300, 0x400, AccessSize::Word);
         mem->Write(0x404, 0x12345678, AccessSize::Word);
         Cpu cpu(std::move(mem));
-        run("address_from_previous_load", cpu, 3);
+        run("address_from_previous_load", cpu);
 
         check_reg("base from lw", cpu, 10, 0x00000304);
         check_reg("negative offset", cpu, 11, 0x00000400);
@@ -165,7 +183,7 @@ namespace {
         });
         mem->Write(0x108, 0xDEADBEEF, AccessSize::Word);
         Cpu cpu(std::move(mem));
-        run("load_into_x0_is_discarded", cpu, 1);
+        run("load_into_x0_is_discarded", cpu);
 
         check_reg("lw into x0", cpu, 0, 0);
     }
@@ -177,11 +195,41 @@ namespace {
         });
         mem->Write(0x108, 0xFFFFFFFF, AccessSize::Word);
         Cpu cpu(std::move(mem));
-        run("load_touches_only_its_destination", cpu, 1);
+        run("load_touches_only_its_destination", cpu);
 
         for (RegIndex r = 0; r < kNumRegisters; ++r) {
-            check_reg("other registers untouched", cpu, r, r == 5 ? 0xFFFFFFFF : 0);
+            std::uint32_t want = 0;
+            if (r == 5) want = 0xFFFFFFFF;
+            if (r == kA7) want = kSyscallExit;   // set by the exit sequence
+            check_reg("other registers untouched", cpu, r, want);
         }
+    }
+
+    // The exit code is whatever is in a0 (x10) when the exit ecall runs.
+    void exit_code_comes_from_a0() {
+        auto mem = with_program({
+            0x10802503,   // lw a0, 0x108(x0)
+        });
+        mem->Write(0x108, 42, AccessSize::Word);
+        Cpu cpu(std::move(mem));
+        run("exit_code_comes_from_a0", cpu);
+
+        if (cpu.exit_code() != 42) {
+            ++failures;
+            std::cerr << "FAIL exit_code_comes_from_a0: exit_code() = " << cpu.exit_code()
+                      << ", want 42\n";
+        }
+    }
+
+    // Nothing after the exit ecall runs.
+    void run_stops_at_exit() {
+        auto mem = with_program({});   // just the exit: lw a7 at 0x0, ecall at 0x4
+        mem->Write(0x8, 0x10802303, AccessSize::Word);   // lw x6, 0x108(x0), after the ecall
+        mem->Write(0x108, 0xDEADBEEF, AccessSize::Word);
+        Cpu cpu(std::move(mem));
+        run("run_stops_at_exit", cpu);
+
+        check_reg("load after exit ecall didn't run", cpu, 6, 0);
     }
 
     // Runs one test; an exception (e.g. a stub that isn't implemented yet)
@@ -203,6 +251,8 @@ int main() {
     run_test("address_from_previous_load", address_from_previous_load);
     run_test("load_into_x0_is_discarded", load_into_x0_is_discarded);
     run_test("load_touches_only_its_destination", load_touches_only_its_destination);
+    run_test("exit_code_comes_from_a0", exit_code_comes_from_a0);
+    run_test("run_stops_at_exit", run_stops_at_exit);
 
     if (failures == 0) {
         std::cout << "load_test: all checks passed\n";
