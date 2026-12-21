@@ -100,8 +100,19 @@ namespace sim {
                     op = AluOp::ShiftLeftLogical;
                     break;
                 case 5:
-                    op = AluOp::ShiftRightLogical;
-                    break;
+                    {
+                        // shift right logical or shift right arith possible
+                        imm = fields::shamt(instr); // shouldn't change anything but is good
+                        std::uint32_t funct7 = fields::funct7(instr);
+                        if (funct7 == 0) {
+                            op = AluOp::ShiftRightLogical;
+                        } else if (funct7 == 2) {
+                            op = AluOp::ShiftRightArith;
+                        } else {
+                            return std::nullopt;
+                        }
+                        break;
+                    }
                 case 2:
                     op = AluOp::SetLessThan;
                     break;
