@@ -20,9 +20,9 @@ namespace sim {
             return Effect {
                 .reg_write = RegWrite {
                     .reg = reg_op.rd,
-                    .value = alu::eval(reg_op.op, ctx.rs1, ctx.rs2)
+                    .value = alu::eval(reg_op.op, ctx.rs1.value(), ctx.rs2.value())
                 },
-            }
+            };
         }
 
         Effect from_store(const Store& store, EffectContext ctx) {
