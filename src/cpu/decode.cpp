@@ -184,15 +184,19 @@ namespace sim {
                     }
                     break;
                 case 4: // xor
+                    if (funct7 != 0x0) return std::nullopt;
                     op =  AluOp::Xor;
                     break;
                 case 6: // or
+                    if (funct7 != 0x0) return std::nullopt;
                     op = AluOp::Or;
                     break;
                 case 7:
+                    if (funct7 != 0x0) return std::nullopt;
                     op = AluOp::And;
                     break;
                 case 1: // shift left logical
+                    if (funct7 != 0x0) return std::nullopt;
                     op = AluOp::ShiftLeftLogical;
                     break;
                 case 5: // shift right logical or right arith
@@ -205,9 +209,11 @@ namespace sim {
                     }
                     break;
                 case 2:
+                    if (funct7 != 0x0) return std::nullopt;
                     op = AluOp::SetLessThan;
                     break;
                 case 3:
+                    if (funct7 != 0x0) return std::nullopt;
                     op = AluOp::SetLessThanU;
                     break;
                 default:

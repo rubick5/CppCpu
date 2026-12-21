@@ -17,7 +17,12 @@ namespace sim {
         }
 
         Effect from_reg_op(const RegOp& reg_op, EffectContext ctx) {
-            throw std::logic_error("from_reg_op not yet implemented");
+            return Effect {
+                .reg_write = RegWrite {
+                    .reg = reg_op.rd,
+                    .value = alu::eval(reg_op.op, ctx.rs1, ctx.rs2)
+                },
+            }
         }
 
         Effect from_store(const Store& store, EffectContext ctx) {
