@@ -80,6 +80,24 @@ namespace {
         field("imm", got->imm, want.imm);
     }
 
+    void check_store(const char* name, std::uint32_t bits, Store want) {
+        Instruction got_instr = decode(bits);
+        const Store* got = std::get_if<Store>(&got_instr);
+        if (got == nullptr) {
+            fail(name, "did not decode to a Store (variant index " + std::to_string(got_instr.index()) + ")");
+            return;
+        }
+        auto field = [&](const char* field_name, long long g, long long w) {
+            if (g != w) {
+                fail(name, std::string(field_name) + " = " + std::to_string(g) + ", want " + std::to_string(w));
+            }
+        };
+        field("rs1",         got->rs1,                                 want.rs1);
+        field("imm",         got->imm,                                 want.imm);
+        field("rs2",         got->rs2,                                 want.rs2);
+        field("access_size", static_cast<long long>(got->access_size), static_cast<long long>(want.access_size));
+    }
+
     void check_illegal(const char* name, std::uint32_t bits) {
         Instruction got = decode(bits);
         if (!std::holds_alternative<IllegalInstruction>(got)) {
@@ -164,6 +182,58 @@ namespace {
         check_illegal("srai x5, x6, 32 (RV64 only)",        0x42035293);
         check_illegal("srli with imm[11:5]=0x10",           0x20035293);
     }
+
+    // ---- stores -----------------------------------------------------------
+    // Store initializers are {rs1 (base), imm, rs2 (value), access_size}.
+    // S-type splits the offset: imm[11:5] is in bits 31:25 and imm[4:0] in
+    // bits 11:7 (where loads keep rd).
+
+    void store_each_width() {
+        using enum AccessSize;
+        check_store("sb x5, 8(x10)",   0x00550423, {10, 8,  5, Byte});
+        check_store("sh x6, 2(x11)",   0x00659123, {11, 2,  6, Half});
+        check_store("sw x7, 12(x12)",  0x00762623, {12, 12, 7, Word});
+    }
+
+    // Each half of the split offset on its own, then both together with
+    // alternating bit patterns, so a bit put in the wrong place shows up.
+    void store_offset_halves() {
+        using enum AccessSize;
+        check_store("sw x5, 0(x10)",      0x00552023, {10, 0,     5, Word});
+        check_store("sw x5, 1(x10)",      0x005520A3, {10, 1,     5, Word});   // lowest bit of imm[4:0]
+        check_store("sw x5, 31(x10)",     0x00552FA3, {10, 31,    5, Word});   // all of imm[4:0]
+        check_store("sw x5, 32(x10)",     0x02552023, {10, 32,    5, Word});   // lowest bit of imm[11:5]
+        check_store("sw x5, 0x7E0(x10)",  0x7E552023, {10, 0x7E0, 5, Word});   // imm[10:5], not the sign
+        check_store("sw x5, 0x555(x10)",  0x54552AA3, {10, 0x555, 5, Word});
+        check_store("sw x5, 0x2AA(x10)",  0x2A552523, {10, 0x2AA, 5, Word});
+    }
+
+    // Bit 31 is the sign of the whole 12-bit offset.
+    void store_offset_sign_extension() {
+        using enum AccessSize;
+        check_store("sw x1, -1(x2)",      0xFE112FA3, {2,  -1,    1,  Word});
+        check_store("sw x3, 2047(x4)",    0x7E322FA3, {4,  2047,  3,  Word});
+        check_store("sw x9, -2048(x14)",  0x80972023, {14, -2048, 9,  Word});
+        check_store("sb x31, -4(x0)",     0xFFF00E23, {0,  -4,    31, Byte});
+    }
+
+    // x0 and x31 in each register slot, and the same register as both base
+    // and value (legal: it stores the base address itself).
+    void store_register_edges() {
+        using enum AccessSize;
+        check_store("sw x0, 0(x31)",   0x000FA023, {31, 0, 0,  Word});
+        check_store("sw x31, 0(x0)",   0x01F02023, {0,  0, 31, Word});
+        check_store("sw x10, 4(x10)",  0x00A52223, {10, 4, 10, Word});
+    }
+
+    // funct3 = 3 is sd (RV64 only); 4 to 7 are unused.
+    void store_reserved_funct3_is_illegal() {
+        check_illegal("sd x5, 8(x10)  (RV64 only, funct3=3)", 0x00553423);
+        check_illegal("store with funct3=4",                  0x00554423);
+        check_illegal("store with funct3=5",                  0x00555423);
+        check_illegal("store with funct3=6",                  0x00556423);
+        check_illegal("store with funct3=7",                  0x00557423);
+    }
 } // namespace
 
 int main() {
@@ -175,6 +245,11 @@ int main() {
     op_imm_immediate_sign_extension();
     op_imm_shifts();
     op_imm_bad_shift_encodings_are_illegal();
+    store_each_width();
+    store_offset_halves();
+    store_offset_sign_extension();
+    store_register_edges();
+    store_reserved_funct3_is_illegal();
 
     if (failures == 0) {
         std::cout << "decode_test: all checks passed\n";
