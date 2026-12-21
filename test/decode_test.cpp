@@ -80,6 +80,26 @@ namespace {
         field("imm", got->imm, want.imm);
     }
 
+    void check_reg_op(const char* name, std::uint32_t bits, RegOp want) {
+        Instruction got_instr = decode(bits);
+        const RegOp* got = std::get_if<RegOp>(&got_instr);
+        if (got == nullptr) {
+            fail(name, "did not decode to a RegOp (variant index " + std::to_string(got_instr.index()) + ")");
+            return;
+        }
+        if (got->op != want.op) {
+            fail(name, std::string("op = ") + alu_name(got->op) + ", want " + alu_name(want.op));
+        }
+        auto field = [&](const char* field_name, long long g, long long w) {
+            if (g != w) {
+                fail(name, std::string(field_name) + " = " + std::to_string(g) + ", want " + std::to_string(w));
+            }
+        };
+        field("rs1", got->rs1, want.rs1);
+        field("rs2", got->rs2, want.rs2);
+        field("rd",  got->rd,  want.rd);
+    }
+
     void check_store(const char* name, std::uint32_t bits, Store want) {
         Instruction got_instr = decode(bits);
         const Store* got = std::get_if<Store>(&got_instr);
@@ -234,6 +254,54 @@ namespace {
         check_illegal("store with funct3=6",                  0x00556423);
         check_illegal("store with funct3=7",                  0x00557423);
     }
+
+    // ---- register-register ALU ops (OP) -----------------------------------
+    // RegOp initializers are {op, rs1, rs2, rd}.
+
+    // Three different registers each time, so any two swapped fields show up.
+    void reg_op_each_operation() {
+        using enum AluOp;
+        check_reg_op("add x5, x6, x7",     0x007302B3, {Add,               6,  7,  5});
+        check_reg_op("sub x8, x9, x10",    0x40A48433, {Sub,               9,  10, 8});
+        check_reg_op("sll x11, x12, x13",  0x00D615B3, {ShiftLeftLogical,  12, 13, 11});
+        check_reg_op("slt x14, x15, x16",  0x0107A733, {SetLessThan,       15, 16, 14});
+        check_reg_op("sltu x17, x18, x19", 0x013938B3, {SetLessThanU,      18, 19, 17});
+        check_reg_op("xor x20, x21, x22",  0x016ACA33, {Xor,               21, 22, 20});
+        check_reg_op("srl x23, x24, x25",  0x019C5BB3, {ShiftRightLogical, 24, 25, 23});
+        check_reg_op("sra x26, x27, x28",  0x41CDDD33, {ShiftRightArith,   27, 28, 26});
+        check_reg_op("or x29, x30, x31",   0x01FF6EB3, {Or,                30, 31, 29});
+        check_reg_op("and x1, x2, x3",     0x003170B3, {And,               2,  3,  1});
+    }
+
+    // x0 and x31 in each register slot, and one register used for all three.
+    void reg_op_register_edges() {
+        using enum AluOp;
+        check_reg_op("add x0, x31, x1",    0x001F8033, {Add,          31, 1,  0});
+        check_reg_op("sub x31, x0, x16",   0x41000FB3, {Sub,          0,  16, 31});
+        check_reg_op("sltu x10, x0, x11",  0x00B03533, {SetLessThanU, 0,  11, 10});   // snez
+        check_reg_op("xor x5, x5, x5",     0x0052C2B3, {Xor,          5,  5,  5});
+    }
+
+    // funct7 = 0x20 only means something for sub and sra.
+    void reg_op_alternate_funct7_is_illegal_elsewhere() {
+        check_illegal("sll with funct7=0x20",  0x407312B3);
+        check_illegal("slt with funct7=0x20",  0x407322B3);
+        check_illegal("sltu with funct7=0x20", 0x407332B3);
+        check_illegal("xor with funct7=0x20",  0x407342B3);
+        check_illegal("or with funct7=0x20",   0x407362B3);
+        check_illegal("and with funct7=0x20",  0x407372B3);
+    }
+
+    // funct7 = 1 is the M extension (multiply/divide), which RV32I doesn't
+    // have. The rest are unused, with one bit off from add, srl or sra.
+    void reg_op_other_funct7_is_illegal() {
+        check_illegal("mul x5, x6, x7  (M extension)", 0x027302B3);
+        check_illegal("div x5, x6, x7  (M extension)", 0x027342B3);
+        check_illegal("divu x5, x6, x7 (M extension)", 0x027352B3);
+        check_illegal("add with funct7=0x40",          0x807302B3);
+        check_illegal("srl with funct7=0x10",          0x207352B3);
+        check_illegal("sra with funct7=0x21",          0x427352B3);
+    }
 } // namespace
 
 int main() {
@@ -250,6 +318,10 @@ int main() {
     store_offset_sign_extension();
     store_register_edges();
     store_reserved_funct3_is_illegal();
+    reg_op_each_operation();
+    reg_op_register_edges();
+    reg_op_alternate_funct7_is_illegal_elsewhere();
+    reg_op_other_funct7_is_illegal();
 
     if (failures == 0) {
         std::cout << "decode_test: all checks passed\n";
