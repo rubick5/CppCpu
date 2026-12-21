@@ -37,6 +37,7 @@ namespace sim {
                     .addr = (ctx.rs1.value() + load.imm),
                     .dest = load.rd,
                     .access_size = load.access_size,
+                    .extend = load.zero_extend ? Extend::Zero : Extend::Sign,
                 },
                 .branch_outcome = std::nullopt,
                 .trap = std::nullopt,

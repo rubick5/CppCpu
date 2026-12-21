@@ -21,7 +21,7 @@ namespace sim {
             }
         }
 
-        std::optional<std::uint32_t> Read(MemoryAddress loc, AccessSize size) override {
+        std::optional<std::uint32_t> Read(MemoryAddress loc, AccessSize size) const override {
             size_t bytes = access_bytes(size);
             if (loc > mem_arr_.size() - bytes) {
                 return std::nullopt;
@@ -36,7 +36,7 @@ namespace sim {
             return result;
         }
 
-        std::vector<std::uint8_t> ReadRange(MemoryAddress start, size_t length) override {
+        std::vector<std::uint8_t> ReadRange(MemoryAddress start, size_t length) const override {
             if (length > mem_arr_.size() || start > mem_arr_.size() - length) {
                 throw std::invalid_argument("reading range reaches outside of memory");
             }

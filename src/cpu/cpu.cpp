@@ -143,8 +143,8 @@ namespace sim {
             }
             if (e.mem_read->extend == Extend::Sign) {
                 // *8 to turn bytes into bits
-                unsigned width = 8 * access_bytes(e.mem_reaad->access_size);
-                *value = static_cast<std::uint32_t>(bits::sign_extend(*value, width);
+                unsigned width = 8 * access_bytes(e.mem_read->access_size);
+                *value = static_cast<std::uint32_t>(bits::sign_extend(*value, width));
             }
             register_file_->Write(e.mem_read->dest, *value);
         }
