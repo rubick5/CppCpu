@@ -232,8 +232,51 @@ namespace sim {
             throw std::logic_error("decode_lui: not implemented");
         }
 
-        Instruction decode_branch([[maybe_unused]] std::uint32_t instr) {
-            throw std::logic_error("decode_branch: not implemented");
+        std::optional<Branch> decode_branch(std::uint32_t instr) {
+            std::int32_t imm = fields::immB(instr);
+            std::uint32_t funct3 = fields::funct3(instr);
+            std::uint32_t rs1 = fields::rs1(instr);
+            std::uint32_t rs2 = fields::rs2(instr);
+            BranchCond cond;
+            Comparison mode;
+            
+            switch (funct3) {
+                case 0: // beq
+                    cond = BranchCond::Equal;
+                    mode = Comparison::Unsigned;
+                    break;
+                case 1: // bne
+                    cond = BranchCond::NotEqual;
+                    mode = Comparison::Unsigned;
+                    break;
+                case 4: // blt
+                    cond = BranchCond::LessThan;
+                    mode = Comparison::Signed;
+                    break;
+
+                case 5: // bge
+                    cond = BranchCond::GreaterOrEqual;
+                    mode = Comparison::Signed;
+                    break;
+
+                case 6: // bltu
+                    cond = BranchCond::LessThan;
+                    mode = Comparison::Unsigned;
+                    break;
+
+                case 7: // bgeu
+                    cond = BranchCond::GreaterOrEqual;
+                    mode = Comparison::Unsigned;
+                    break;
+                default:
+                    return std::nullopt;
+            }
+            return Branch {
+                .cond = cond,
+                .rs1 = reg_from_uint32(rs1),
+                .rs2 = reg_from_uint32(rs2),
+                .imm = imm_from_int32(imm),
+            };
         }
 
         Instruction decode_jalr([[maybe_unused]] std::uint32_t instr) {

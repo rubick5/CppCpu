@@ -21,6 +21,10 @@ namespace sim {
         LessThan,
         GreaterOrEqual,
     };
+    enum class Comparison {
+        Signed,
+        Unsigned,
+    };
     struct RegOpImm {
         AluOp op;
         RegIndex rs1;
@@ -53,6 +57,7 @@ namespace sim {
         // we don't separately consider the signed-ness of this offset in-struct,
         // we can set it to pos or neg while building the instruction
         Immediate imm;
+        Comparison mode;
     };
     struct JumpLink {
         RegIndex rd;
