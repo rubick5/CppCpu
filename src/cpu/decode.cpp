@@ -84,39 +84,42 @@ namespace sim {
             std::uint32_t funct3 = fields::funct3(instr);
             AluOp op;
             switch (funct3) {
-                case 0:
+                case 0: // addi
                     op = AluOp::Add;
                     break;
-                case 4:
+                case 4: // xori
                     op = AluOp::Xor;
                     break;
-                case 6:
+                case 6: // ori
                     op = AluOp::Or;
                     break;
-                case 7:
+                case 7: // andi
                     op = AluOp::And;
                     break;
-                case 1:
+                case 1: // slli
+                    if (fields::funct7(instr) != 0) {
+                        return std::nullopt;
+                    }
                     op = AluOp::ShiftLeftLogical;
                     break;
-                case 5:
+                case 5: // srli or srai
                     {
                         // shift right logical or shift right arith possible
                         imm = fields::shamt(instr); // shouldn't change anything but is good
                         std::uint32_t funct7 = fields::funct7(instr);
-                        if (funct7 == 0) {
+                        if (funct7 == 0x0) {
                             op = AluOp::ShiftRightLogical;
-                        } else if (funct7 == 2) {
+                        } else if (funct7 == 0x20) {
                             op = AluOp::ShiftRightArith;
                         } else {
                             return std::nullopt;
                         }
                         break;
                     }
-                case 2:
+                case 2: // slti
                     op = AluOp::SetLessThan;
                     break;
-                case 3:
+                case 3: // sltiu
                     op = AluOp::SetLessThanU;
                     break;
                 default:
