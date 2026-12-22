@@ -46,7 +46,39 @@ namespace sim {
         }
 
         Effect from_branch(const Branch& branch, EffectContext ctx) {
-            throw std::logic_error("from_branch not yet implemented");
+            bool taken;
+            std::uint32_t rs1 = ctx.rs1.value();
+            std::uint32_t rs2 = ctx.rs2.value();
+            switch (branch.cond) {
+                case BranchCond::Equal:
+                    taken = rs1 == rs2;
+                    break;
+                case BranchCond::NotEqual:
+                    taken = rs1 != rs2;
+                    break;
+                case BranchCond::LessThan:
+                    if (branch.mode == Comparison::Signed) {
+                        taken = static_cast<std::int32_t>(rs1) < static_cast<std::int32_t>(rs2);
+                    } else {
+                        taken = rs1 < rs2;
+                    }
+                    break;
+
+                case BranchCond::GreaterOrEqual:
+                    if (branch.mode == Comparison::Signed) {
+                        taken = static_cast<std::int32_t>(rs1) >= static_cast<std::int32_t>(rs2);
+                    } else {
+                        taken = rs1 >= rs2;
+                    }
+                    break;
+            }
+            MemoryAddress target = ctx.pc + branch.imm;
+            return Effect {
+                .branch_outcome = BranchOutcome {
+                    .target = target,
+                    .taken = taken,
+                }
+            };
         }
 
         Effect from_jump_link(const JumpLink& jump_link, EffectContext ctx) {
