@@ -26,7 +26,7 @@ namespace sim {
       public:
         virtual ~Memory() = default;
 
-        virtual void Write(MemoryAddress loc, std::uint32_t val, AccessSize size) = 0;
+        virtual bool Write(MemoryAddress loc, std::uint32_t val, AccessSize size) = 0;
         virtual std::optional<std::uint32_t> Read(MemoryAddress loc, AccessSize size) const = 0;
         virtual std::vector<std::uint8_t> ReadRange(MemoryAddress start, size_t length) const = 0;
         virtual void WriteRange(std::span<std::uint8_t> elems, MemoryAddress start) = 0;

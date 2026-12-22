@@ -9,16 +9,17 @@
 namespace sim {
     class ArrayBasedMemory : public Memory {
       public:
-        void Write(MemoryAddress loc, Word val, AccessSize size) override {
+        bool Write(MemoryAddress loc, Word val, AccessSize size) override {
             size_t bytes = access_bytes(size);
             if (loc > mem_arr_.size() - bytes) {
-                return;
+                return false;
             }
 
             for (size_t i = 0; i < bytes; i++) {
                 std::uint32_t byte = (val >> (i * 8)) & 0xFF;
                 mem_arr_[loc + i] = byte;
             }
+            return true;
         }
 
         std::optional<std::uint32_t> Read(MemoryAddress loc, AccessSize size) const override {

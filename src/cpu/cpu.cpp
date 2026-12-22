@@ -171,12 +171,15 @@ namespace sim {
         }
         if (e.mem_write.has_value()) {
             // may need reworking when we switch memory to bytes
-            memory_->Write(e.mem_write->addr, e.mem_write->value, e.mem_write->access_size);
+            bool in_bounds = memory_->Write(e.mem_write->addr, e.mem_write->value, e.mem_write->access_size);
+            if (!in_bounds) {
+                throw std::invalid_argument("program wrote outside of memory");
+            }
         }
         if (e.mem_read.has_value()) {
             std::optional<std::uint32_t> value = memory_->Read(e.mem_read->addr, e.mem_read->access_size);
             if (!value.has_value()) {
-                throw std::invalid_argument("bad memory location");
+                throw std::invalid_argument("program read outside of memory");
             }
             if (e.mem_read->extend == Extend::Sign) {
                 // *8 to turn bytes into bits
