@@ -280,12 +280,29 @@ namespace sim {
             };
         }
 
-        Instruction decode_jalr([[maybe_unused]] std::uint32_t instr) {
-            throw std::logic_error("decode_jalr: not implemented");
+        std::optional<JumpLink> decode_jalr([[maybe_unused]] std::uint32_t instr) {
+            std::uint32_t rd = fields::rd(instr);
+            std::int32_t imm = fields::immJ(instr);
+            return JumpLink {
+                .rd = reg_from_uint32(rd),
+                .imm = imm_from_int32(imm)
+            };
         }
 
-        Instruction decode_jal([[maybe_unused]] std::uint32_t instr) {
-            throw std::logic_error("decode_jal: not implemented");
+        std::optional<JumpLinkRegister> decode_jal([[maybe_unused]] std::uint32_t instr) {
+            if (fields::funct3(instr) != 0) {
+                return std::nullopt;
+            }
+            std::uint32_t rd = fields::rd(instr);
+            std::uint32_t rs1 = fields::rs1(instr);
+            std::int32_t imm = fields::immI(instr);
+
+            return JumpLinkRegister {
+                .rd = reg_from_uint32(rd),
+                .rs1 = reg_from_uint32(rs1),
+                .imm = imm_from_int32(imm),
+            };
+
         }
 
         std::optional<System> decode_system([[maybe_unused]] std::uint32_t instr) {
@@ -339,6 +356,6 @@ namespace sim {
                 return instr_from_opt(decode_system(instr));
         }
 
-        throw std::logic_error("invalid instruction supplied");
+        return IllegalInstruction {};
     }
 } // namespace sim

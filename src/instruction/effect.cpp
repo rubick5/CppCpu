@@ -88,11 +88,29 @@ namespace sim {
         }
 
         Effect from_jump_link(const JumpLink& jump_link, EffectContext ctx) {
-            throw std::logic_error("from_jump_link not yet implemented");
+            return Effect {
+                .reg_write = RegWrite {
+                    .reg = jump_link.rd,
+                    .value = ctx.pc + 4,
+                },
+                .branch_outcome = BranchOutcome {
+                    .target = ctx.pc + jump_link.imm,
+                    .taken = true,
+                }
+            };
         }
 
         Effect from_jump_link_register(const JumpLinkRegister& jump_link_register, EffectContext ctx) {
-            throw std::logic_error("from_jump_link_register not yet implemented");
+            return Effect {
+                .reg_write = RegWrite {
+                    .reg = jump_link_register.rd,
+                    .value = ctx.pc + 4
+                },
+                .branch_outcome = BranchOutcome {
+                    .target = ctx.rs1.value() + jump_link_register.imm,
+                    .taken = true,
+                }
+            };
         }
 
         Effect from_load_upper_imm(const LoadUpperImm& load_upper_imm, EffectContext ctx) {
