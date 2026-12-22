@@ -114,7 +114,12 @@ namespace sim {
         }
 
         Effect from_load_upper_imm(const LoadUpperImm& load_upper_imm, EffectContext ctx) {
-            throw std::logic_error("from_load_upper_imm not yet implemented");
+            return Effect {
+                .reg_write = RegWrite {
+                    .reg = load_upper_imm.rd,
+                    .value = (load_upper_imm.imm << 12) + (ctx.pc * load_upper_imm.add_pc),
+                },
+            };
         }
 
         Effect from_system(const System& system, EffectContext ctx) {
