@@ -62,28 +62,45 @@ namespace cpu_test {
         return mem;
     }
 
-    // Runs the program until it exits, for programs that never store: also
-    // checks that all of memory is exactly as it was before the run.
+    // One byte of memory a program is expected to have written.
+    struct ByteAt {
+        sim::MemoryAddress addr;
+        std::uint8_t value;
+    };
+
+    // Runs the program until it exits, then checks all of memory: the bytes in
+    // `written` must have those values and every other byte must be exactly as
+    // it was before the run.
     //
     // If the program never exits, Run() never returns; the ctest timeout in
     // CMakePresets.json fails the test.
-    inline void run_without_stores(const std::string& test, sim::Cpu& cpu) {
-        std::vector<std::uint8_t> before = cpu.memory().ReadRange(0, kMemSize);
+    inline void run_with_stores(const std::string& test, sim::Cpu& cpu, const std::vector<ByteAt>& written) {
+        std::vector<std::uint8_t> want = cpu.memory().ReadRange(0, kMemSize);
+        for (const ByteAt& byte : written) {
+            want.at(byte.addr) = byte.value;
+        }
         cpu.Run();
-        std::vector<std::uint8_t> after = cpu.memory().ReadRange(0, kMemSize);
+        std::vector<std::uint8_t> got = cpu.memory().ReadRange(0, kMemSize);
 
         if (!cpu.terminated()) {
             fail(test, "Run() returned but the cpu isn't terminated");
         } else if (cpu.GetStopReason() != sim::StopReason::Exit) {
             fail(test, "stopped by something other than the exit ecall (did the PC go astray?)");
         }
+        int reported = 0;
         for (sim::MemoryAddress addr = 0; addr < kMemSize; ++addr) {
-            if (after[addr] != before[addr]) {
-                fail(test, "memory changed, first at " + hex(addr) + ": "
-                               + hex(before[addr]) + " -> " + hex(after[addr]));
+            if (got[addr] == want[addr]) continue;
+            if (++reported > 8) {
+                fail(test, "more wrong bytes in memory after that");
                 return;
             }
+            fail(test, "memory at " + hex(addr) + " = " + hex(got[addr]) + ", want " + hex(want[addr]));
         }
+    }
+
+    // For programs that never store: all of memory must be unchanged.
+    inline void run_without_stores(const std::string& test, sim::Cpu& cpu) {
+        run_with_stores(test, cpu, {});
     }
 
     // Runs one test; an exception (e.g. a stub that isn't implemented yet)
