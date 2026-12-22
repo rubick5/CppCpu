@@ -118,7 +118,7 @@ namespace sim {
             return Effect {
                 .reg_write = RegWrite {
                     .reg = load_upper_imm.rd,
-                    .value = (load_upper_imm.imm << 12) + (ctx.pc * load_upper_imm.add_pc),
+                    .value = load_upper_imm.imm + (ctx.pc * load_upper_imm.add_pc),
                 },
             };
         }
