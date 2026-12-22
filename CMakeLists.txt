@@ -8,6 +8,7 @@ project(cppcpu LANGUAGES CXX)
 #   ctest --test-dir build -R decode     run only tests whose name matches "decode"
 #   ./build/cppcpu                   run the simulator
 #   ./build/decode_test              run one test binary directly
+#   cmake --build build --target run_fibonacci   compile and run programs/fibonacci.c
 #
 # New files are picked up automatically (CONFIGURE_DEPENDS re-scans the folders
 # on every build), so nothing here needs editing when you add a file:
@@ -37,6 +38,37 @@ target_include_directories(cppcpu_core PUBLIC src)
 # --- simulator executable ----------------------------------------------------
 add_executable(cppcpu src/main.cpp)
 target_link_libraries(cppcpu PRIVATE cppcpu_core)
+
+# --- C programs to run on the simulator --------------------------------------
+# programs/foo.c gets a target that compiles it for RV32I and runs it:
+#   cmake --build --preset dev --target run_foo
+# Apple's clang can't target RISC-V, so this needs Homebrew's LLVM
+# (brew install llvm); without it there are just no run_* targets.
+add_executable(run_program tools/run_program.cpp)
+target_link_libraries(run_program PRIVATE cppcpu_core)
+
+find_path(RISCV_LLVM_BIN llvm-objcopy
+          PATHS /opt/homebrew/opt/llvm/bin /usr/local/opt/llvm/bin
+          NO_DEFAULT_PATH)
+if(RISCV_LLVM_BIN)
+    set(BUILD_PROGRAM ${CMAKE_CURRENT_SOURCE_DIR}/programs/build_program.sh)
+    file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/programs)
+    file(GLOB PROGRAM_SOURCES CONFIGURE_DEPENDS programs/*.c)
+    foreach(program_src ${PROGRAM_SOURCES})
+        get_filename_component(program_name ${program_src} NAME_WE)
+        set(program_bin ${CMAKE_CURRENT_BINARY_DIR}/programs/${program_name}.bin)
+        add_custom_command(OUTPUT ${program_bin}
+            COMMAND ${BUILD_PROGRAM} ${RISCV_LLVM_BIN} ${program_src} ${program_bin}
+            DEPENDS ${program_src} ${BUILD_PROGRAM}
+            VERBATIM)
+        add_custom_target(run_${program_name}
+            COMMAND run_program ${program_bin}
+            DEPENDS ${program_bin}
+            USES_TERMINAL VERBATIM)
+    endforeach()
+else()
+    message(STATUS "Homebrew LLVM not found: no run_* targets for programs/*.c")
+endif()
 
 # --- tests: one executable per test/**/*_test.cpp ---------------------------
 # A test passes if its main() returns 0, fails otherwise.
