@@ -136,8 +136,15 @@ namespace sim {
 
         }
 
-        Instruction decode_aui_pc([[maybe_unused]] std::uint32_t instr) {
-            throw std::logic_error("decode_aui_pc: not implemented");
+        std::optional<LoadUpperImm> decode_aui_pc([[maybe_unused]] std::uint32_t instr) {
+            std::uint32_t rd = fields::rd(instr);
+            std::int32_t imm = fields::immU(instr);
+
+            return LoadUpperImm {
+                .rd = reg_from_uint32(rd),
+                .add_pc = true,
+                .imm = imm_from_int32(imm),
+            };
         }
 
         std::optional<Store> decode_store([[maybe_unused]] std::uint32_t instr) {
@@ -228,8 +235,15 @@ namespace sim {
             };
         }
 
-        Instruction decode_lui([[maybe_unused]] std::uint32_t instr) {
-            throw std::logic_error("decode_lui: not implemented");
+        std::optional<LoadUpperImm> decode_lui([[maybe_unused]] std::uint32_t instr) {
+            std::uint32_t rd = fields::rd(instr);
+            std::int32_t imm = fields::immU(instr);
+
+            return LoadUpperImm {
+                .rd = reg_from_uint32(rd),
+                .add_pc = false,
+                .imm = imm_from_int32(imm),
+            };
         }
 
         std::optional<Branch> decode_branch(std::uint32_t instr) {
