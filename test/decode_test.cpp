@@ -140,6 +140,39 @@ namespace {
         field("imm", got->imm, want.imm);
     }
 
+    void check_jal(const char* name, std::uint32_t bits, JumpLink want) {
+        Instruction got_instr = decode(bits);
+        const JumpLink* got = std::get_if<JumpLink>(&got_instr);
+        if (got == nullptr) {
+            fail(name, "did not decode to a JumpLink (variant index " + std::to_string(got_instr.index()) + ")");
+            return;
+        }
+        auto field = [&](const char* field_name, long long g, long long w) {
+            if (g != w) {
+                fail(name, std::string(field_name) + " = " + std::to_string(g) + ", want " + std::to_string(w));
+            }
+        };
+        field("rd",  got->rd,  want.rd);
+        field("imm", got->imm, want.imm);
+    }
+
+    void check_jalr(const char* name, std::uint32_t bits, JumpLinkRegister want) {
+        Instruction got_instr = decode(bits);
+        const JumpLinkRegister* got = std::get_if<JumpLinkRegister>(&got_instr);
+        if (got == nullptr) {
+            fail(name, "did not decode to a JumpLinkRegister (variant index " + std::to_string(got_instr.index()) + ")");
+            return;
+        }
+        auto field = [&](const char* field_name, long long g, long long w) {
+            if (g != w) {
+                fail(name, std::string(field_name) + " = " + std::to_string(g) + ", want " + std::to_string(w));
+            }
+        };
+        field("rd",  got->rd,  want.rd);
+        field("rs1", got->rs1, want.rs1);
+        field("imm", got->imm, want.imm);
+    }
+
     void check_store(const char* name, std::uint32_t bits, Store want) {
         Instruction got_instr = decode(bits);
         const Store* got = std::get_if<Store>(&got_instr);
@@ -400,6 +433,65 @@ namespace {
         check_illegal("branch with funct3=2", 0x0062A463);
         check_illegal("branch with funct3=3", 0x0062B463);
     }
+
+    // ---- jumps ------------------------------------------------------------
+    // JumpLink initializers are {rd, imm}; JumpLinkRegister {rd, rs1, imm}.
+
+    void jal_registers() {
+        check_jal("jal x1, 16",  0x010000EF, {1,  16});
+        check_jal("jal x0, 8",   0x0080006F, {0,  8});    // j: a plain jump
+        check_jal("jal x31, 0",  0x00000FEF, {31, 0});
+    }
+
+    // J-type scatters the offset: imm[20] is bit 31, imm[10:1] bits 30:21,
+    // imm[11] bit 20 and imm[19:12] bits 19:12. imm[0] is always 0 and not
+    // stored. Each piece on its own, then all of them with alternating bits.
+    void jal_offset_pieces() {
+        check_jal("jal x5, 2",        0x002002EF, {5, 2});         // lowest bit of imm[10:1]
+        check_jal("jal x5, 2046",     0x7FE002EF, {5, 2046});      // all of imm[10:1]
+        check_jal("jal x5, 2048",     0x001002EF, {5, 2048});      // imm[11]
+        check_jal("jal x5, 4096",     0x000012EF, {5, 4096});      // lowest bit of imm[19:12]
+        check_jal("jal x5, 1044480",  0x000FF2EF, {5, 1044480});   // all of imm[19:12]
+        check_jal("jal x5, 0x55554",  0x554552EF, {5, 0x55554});
+        check_jal("jal x5, 0xAAAAA",  0x2ABAA2EF, {5, 0xAAAAA});
+    }
+
+    // The offset is 21 bits with its sign in imm[20].
+    void jal_offset_sign_extension() {
+        check_jal("jal x1, -2",        0xFFFFF0EF, {1, -2});
+        check_jal("jal x0, -8",        0xFF9FF06F, {0, -8});
+        check_jal("jal x1, 1048574",   0x7FFFF0EF, {1, 1048574});
+        check_jal("jal x1, -1048576",  0x800000EF, {1, -1048576});
+    }
+
+    // x0 and x31 in each register slot, and rd == rs1.
+    void jalr_registers() {
+        check_jalr("jalr x5, 8(x6)",   0x008302E7, {5,  6,  8});
+        check_jalr("jalr x1, 0(x5)",   0x000280E7, {1,  5,  0});    // call through a pointer
+        check_jalr("jalr x0, 0(x1)",   0x00008067, {0,  1,  0});    // ret
+        check_jalr("jalr x1, 0(x1)",   0x000080E7, {1,  1,  0});
+        check_jalr("jalr x31, 0(x0)",  0x00000FE7, {31, 0,  0});
+        check_jalr("jalr x0, 0(x31)",  0x000F8067, {0,  31, 0});
+    }
+
+    // An ordinary 12-bit I-type offset, unlike jal's: odd values are legal and
+    // must come through unchanged.
+    void jalr_offset() {
+        check_jalr("jalr x7, 3(x8)",      0x003403E7, {7, 8, 3});
+        check_jalr("jalr x5, 2047(x6)",   0x7FF302E7, {5, 6, 2047});
+        check_jalr("jalr x5, -1(x6)",     0xFFF302E7, {5, 6, -1});
+        check_jalr("jalr x5, -2048(x6)",  0x800302E7, {5, 6, -2048});
+    }
+
+    void jalr_reserved_funct3_is_illegal() {
+        check_illegal("jalr with funct3=1", 0x008312E7);
+        check_illegal("jalr with funct3=2", 0x008322E7);
+        check_illegal("jalr with funct3=3", 0x008332E7);
+        check_illegal("jalr with funct3=4", 0x008342E7);
+        check_illegal("jalr with funct3=5", 0x008352E7);
+        check_illegal("jalr with funct3=6", 0x008362E7);
+        check_illegal("jalr with funct3=7", 0x008372E7);
+    }
 } // namespace
 
 int main() {
@@ -425,6 +517,12 @@ int main() {
     branch_offset_sign_extension();
     branch_register_edges();
     branch_reserved_funct3_is_illegal();
+    jal_registers();
+    jal_offset_pieces();
+    jal_offset_sign_extension();
+    jalr_registers();
+    jalr_offset();
+    jalr_reserved_funct3_is_illegal();
 
     if (failures == 0) {
         std::cout << "decode_test: all checks passed\n";

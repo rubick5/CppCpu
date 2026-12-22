@@ -280,7 +280,7 @@ namespace sim {
             };
         }
 
-        std::optional<JumpLink> decode_jalr([[maybe_unused]] std::uint32_t instr) {
+        std::optional<JumpLink> decode_jal([[maybe_unused]] std::uint32_t instr) {
             std::uint32_t rd = fields::rd(instr);
             std::int32_t imm = fields::immJ(instr);
             return JumpLink {
@@ -289,7 +289,7 @@ namespace sim {
             };
         }
 
-        std::optional<JumpLinkRegister> decode_jal([[maybe_unused]] std::uint32_t instr) {
+        std::optional<JumpLinkRegister> decode_jalr([[maybe_unused]] std::uint32_t instr) {
             if (fields::funct3(instr) != 0) {
                 return std::nullopt;
             }
