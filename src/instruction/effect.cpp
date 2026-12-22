@@ -107,7 +107,8 @@ namespace sim {
                     .value = ctx.pc + 4
                 },
                 .branch_outcome = BranchOutcome {
-                    .target = ctx.rs1.value() + jump_link_register.imm,
+                    // set lowest bit to 0 as dictated by riscv spec
+                    .target = ~1 & (ctx.rs1.value() + jump_link_register.imm),
                     .taken = true,
                 }
             };
