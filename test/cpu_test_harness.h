@@ -74,6 +74,8 @@ namespace cpu_test {
 
         if (!cpu.terminated()) {
             fail(test, "Run() returned but the cpu isn't terminated");
+        } else if (cpu.GetStopReason() != sim::StopReason::Exit) {
+            fail(test, "stopped by something other than the exit ecall (did the PC go astray?)");
         }
         for (sim::MemoryAddress addr = 0; addr < kMemSize; ++addr) {
             if (after[addr] != before[addr]) {
