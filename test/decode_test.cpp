@@ -173,6 +173,23 @@ namespace {
         field("imm", got->imm, want.imm);
     }
 
+    void check_upper_imm(const char* name, std::uint32_t bits, LoadUpperImm want) {
+        Instruction got_instr = decode(bits);
+        const LoadUpperImm* got = std::get_if<LoadUpperImm>(&got_instr);
+        if (got == nullptr) {
+            fail(name, "did not decode to a LoadUpperImm (variant index " + std::to_string(got_instr.index()) + ")");
+            return;
+        }
+        auto field = [&](const char* field_name, long long g, long long w) {
+            if (g != w) {
+                fail(name, std::string(field_name) + " = " + std::to_string(g) + ", want " + std::to_string(w));
+            }
+        };
+        field("rd",     got->rd,     want.rd);
+        field("add_pc", got->add_pc, want.add_pc);
+        field("imm",    got->imm,    want.imm);
+    }
+
     void check_store(const char* name, std::uint32_t bits, Store want) {
         Instruction got_instr = decode(bits);
         const Store* got = std::get_if<Store>(&got_instr);
@@ -492,6 +509,40 @@ namespace {
         check_illegal("jalr with funct3=6", 0x008362E7);
         check_illegal("jalr with funct3=7", 0x008372E7);
     }
+
+    // ---- upper immediates -------------------------------------------------
+    // LoadUpperImm initializers are {rd, add_pc, imm}. imm is the full 32-bit
+    // value with the 20 encoded bits already at the top, which is what
+    // fields::immU returns: "lui x5, 0x12345" has imm = 0x12345000.
+
+    Immediate upper(std::uint32_t twenty_bits) {
+        return static_cast<Immediate>(twenty_bits << 12);
+    }
+
+    // Any 20 bits are legal, including the ones where funct3 and the source
+    // registers would be in other formats.
+    void lui_fields() {
+        check_upper_imm("lui x5, 0x12345",   0x123452B7, {5,  false, upper(0x12345)});
+        check_upper_imm("lui x10, 0xABCDE",  0xABCDE537, {10, false, upper(0xABCDE)});
+        check_upper_imm("lui x31, 1",        0x00001FB7, {31, false, upper(1)});         // lowest encoded bit
+        check_upper_imm("lui x0, 0x12345",   0x12345037, {0,  false, upper(0x12345)});
+        check_upper_imm("lui x6, 0",         0x00000337, {6,  false, 0});
+        check_upper_imm("lui x7, 0x7FFFF",   0x7FFFF3B7, {7,  false, upper(0x7FFFF)});
+        check_upper_imm("lui x8, 0x80000",   0x80000437, {8,  false, upper(0x80000)});   // only the top bit
+        check_upper_imm("lui x9, 0xFFFFF",   0xFFFFF4B7, {9,  false, upper(0xFFFFF)});
+    }
+
+    // The same operands as lui: only the opcode, and so add_pc, differs.
+    void auipc_fields() {
+        check_upper_imm("auipc x5, 0x12345",   0x12345297, {5,  true, upper(0x12345)});
+        check_upper_imm("auipc x10, 0xABCDE",  0xABCDE517, {10, true, upper(0xABCDE)});
+        check_upper_imm("auipc x31, 1",        0x00001F97, {31, true, upper(1)});
+        check_upper_imm("auipc x0, 0x12345",   0x12345017, {0,  true, upper(0x12345)});
+        check_upper_imm("auipc x6, 0",         0x00000317, {6,  true, 0});
+        check_upper_imm("auipc x7, 0x7FFFF",   0x7FFFF397, {7,  true, upper(0x7FFFF)});
+        check_upper_imm("auipc x8, 0x80000",   0x80000417, {8,  true, upper(0x80000)});
+        check_upper_imm("auipc x9, 0xFFFFF",   0xFFFFF497, {9,  true, upper(0xFFFFF)});
+    }
 } // namespace
 
 int main() {
@@ -523,6 +574,8 @@ int main() {
     jalr_registers();
     jalr_offset();
     jalr_reserved_funct3_is_illegal();
+    lui_fields();
+    auipc_fields();
 
     if (failures == 0) {
         std::cout << "decode_test: all checks passed\n";
