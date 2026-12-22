@@ -26,7 +26,13 @@ namespace sim {
         }
 
         Effect from_store(const Store& store, EffectContext ctx) {
-            throw std::logic_error("from_store not yet implemented");
+            return Effect {
+                .mem_write = MemWrite {
+                    .addr = ctx.rs1.value() + store.imm,
+                    .value = ctx.rs2.value(),
+                    .access_size = store.access_size
+                }
+            };
         }
 
         Effect from_load(const Load& load, EffectContext ctx) {
