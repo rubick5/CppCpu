@@ -1,8 +1,99 @@
-## Cpp Cpu
+# Cpp Cpu
 
-This project is a CPU simulator using the RISC-V instruction set. Once the
-CPU is working for in-order execution, I'll extend it to have a pipeline and
-do out-of-order execution. The purpose of this project is to provide a nice
-interface to try writing different kinds of predictors. Then you can benchmark
-their performance on different programs, which you can also design yourself.
-Provided that you can compile those programs to the RISC-V ISA that is.
+This project is a RISC-V CPU simulator written in C++20. You write a program in
+C, and the simulator runs its compiled machine code one instruction at a time.
+
+The point of it is to provide a nice interface to plug in different kinds of
+predictors (branch predictors, for example), then benchmark them on different
+programs, which you can also write yourself. The predictor interface doesn't
+exist yet: I'm getting the basic CPU right first.
+
+## Status
+
+Working now:
+
+- In-order execution of the RV32I instruction set, except `fence`
+- Compiling, linking and running C programs
+- Tests for memory and for decoding and running each group of instructions
+
+Planned:
+
+- Passing the official [riscv-tests](https://github.com/riscv-software-src/riscv-tests)
+- Counting instructions and cycles
+- Pluggable branch predictors, and caches
+- A pipeline and out-of-order execution
+
+## Setup
+
+You need CMake 3.25 or newer and a C++20 compiler. To run C programs you also
+need LLVM and its linker, because Apple's clang can't compile for RISC-V. The
+build looks for them where Homebrew installs them:
+
+```sh
+brew install cmake llvm lld
+```
+
+Then configure, build and run all the tests:
+
+```sh
+cmake --workflow --preset dev
+```
+
+## Running a program
+
+```sh
+cmake --build --preset dev --target run_fibonacci
+```
+
+This compiles `programs/fibonacci.c`, runs it on the simulator and prints
+`exited with code 109`.
+
+To run your own, add a file such as `programs/sum.c`:
+
+```c
+int main(void) {
+    int total = 0;
+    for (int i = 1; i <= 10; i++) {
+        total += i;
+    }
+    return total;
+}
+```
+
+It gets its own target automatically, so there's nothing to register:
+
+```sh
+cmake --build --preset dev --target run_sum
+```
+
+The value `main` returns is the exit code, which is the only output for now.
+There are a few limits:
+
+- Each program is a single `.c` file, with no C standard library.
+- `*`, `/` and `%` usually fail to link (`undefined symbol: __mulsi3` or
+  similar), because RV32I has no multiply or divide instructions.
+- Code, globals and stack share 4 KB of memory. The size is set in both
+  `src/memory/array_based_memory.h` and `setup/link.ld`, which have to match.
+
+## Running the tests
+
+After the first setup, rebuild and run the tests with:
+
+```sh
+cmake --build --preset dev && ctest --preset dev
+```
+
+Add `-R decode` to the `ctest` command to run only the tests whose names
+contain "decode".
+
+## Layout
+
+| Folder | What's in it |
+|---|---|
+| `src/cpu` | The CPU loop and the instruction decoder |
+| `src/instruction` | Instruction types and what each one does |
+| `src/memory`, `src/register` | Memory and registers |
+| `programs` | C programs to run, and the script that builds them |
+| `setup` | Startup code (`start.s`) and memory layout (`link.ld`) for those programs |
+| `tools` | `run_program`, which loads a built program and runs it |
+| `test` | Tests: each `*_test.cpp` becomes its own test program |
