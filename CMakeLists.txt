@@ -43,7 +43,7 @@ target_link_libraries(cppcpu PRIVATE cppcpu_core)
 # programs/foo.c gets a target that compiles it for RV32I and runs it:
 #   cmake --build --preset dev --target run_foo
 # Apple's clang can't target RISC-V, so this needs Homebrew's LLVM
-# (brew install llvm); without it there are just no run_* targets.
+# (brew install llvm lld); without llvm there are just no run_* targets.
 add_executable(run_program tools/run_program.cpp)
 target_link_libraries(run_program PRIVATE cppcpu_core)
 
@@ -52,6 +52,8 @@ find_path(RISCV_LLVM_BIN llvm-objcopy
           NO_DEFAULT_PATH)
 if(RISCV_LLVM_BIN)
     set(BUILD_PROGRAM ${CMAKE_CURRENT_SOURCE_DIR}/programs/build_program.sh)
+    set(PROGRAM_SETUP ${CMAKE_CURRENT_SOURCE_DIR}/setup/start.s
+                      ${CMAKE_CURRENT_SOURCE_DIR}/setup/link.ld)
     file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/programs)
     file(GLOB PROGRAM_SOURCES CONFIGURE_DEPENDS programs/*.c)
     foreach(program_src ${PROGRAM_SOURCES})
@@ -59,7 +61,7 @@ if(RISCV_LLVM_BIN)
         set(program_bin ${CMAKE_CURRENT_BINARY_DIR}/programs/${program_name}.bin)
         add_custom_command(OUTPUT ${program_bin}
             COMMAND ${BUILD_PROGRAM} ${RISCV_LLVM_BIN} ${program_src} ${program_bin}
-            DEPENDS ${program_src} ${BUILD_PROGRAM}
+            DEPENDS ${program_src} ${BUILD_PROGRAM} ${PROGRAM_SETUP}
             VERBATIM)
         add_custom_target(run_${program_name}
             COMMAND run_program ${program_bin}
