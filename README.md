@@ -25,15 +25,18 @@ Planned:
 
 ## Setup
 
-You need CMake 3.25 or newer and a C++20 compiler. To run C programs you also
-need LLVM and its linker, because Apple's clang can't compile for RISC-V. The
-build looks for them where Homebrew installs them:
+You need:
 
-```sh
-brew install cmake llvm lld
-```
+- CMake 3.25 or newer
+- A C++20 compiler
+- LLVM with RISC-V support (`clang`, `llvm-objcopy`, `llvm-nm`) and its linker,
+  `ld.lld`, to compile C programs for the simulator
 
-Then configure, build and run all the tests:
+Without LLVM and `ld.lld`, the simulator and its tests still build, but the
+`run_*` targets below won't be there. If you have them and the build doesn't
+find them, `CMakeLists.txt` shows how to point it at them.
+
+Configure, build and run all the tests:
 
 ```sh
 cmake --workflow --preset dev

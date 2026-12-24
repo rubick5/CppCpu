@@ -1,23 +1,17 @@
 #!/bin/sh
 # Builds one C file into raw RV32I machine code that is loaded at address 0:
-#   build_program.sh <llvm bin dir> <in.c> <out.bin>
+#   build_program.sh <llvm bin dir> <ld.lld> <in.c> <out.bin>
 # The C file needs a main(). setup/start.s calls it, and setup/link.ld decides
 # where everything goes in memory.
 # There's no C library, and * / % usually need one on rv32i: the linker then
 # says "undefined symbol: __mulsi3" or similar.
 set -eu
 llvm=$1
-src=$2
-bin=$3
+lld=$2
+src=$3
+bin=$4
 out=${bin%.bin}
 setup=$(dirname "$0")/../setup
-
-# Homebrew installs the linker separately, next to llvm (brew install lld).
-lld=${llvm%/llvm/bin}/lld/bin/ld.lld
-if [ ! -x "$lld" ]; then
-    echo "error: no linker at $lld (brew install lld)" >&2
-    exit 1
-fi
 
 target="--target=riscv32 -march=rv32i -mabi=ilp32"
 

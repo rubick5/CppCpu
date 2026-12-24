@@ -42,15 +42,25 @@ target_link_libraries(cppcpu PRIVATE cppcpu_core)
 # --- C programs to run on the simulator --------------------------------------
 # programs/foo.c gets a target that compiles it for RV32I and runs it:
 #   cmake --build --preset dev --target run_foo
-# Apple's clang can't target RISC-V, so this needs Homebrew's LLVM
-# (brew install llvm lld); without llvm there are just no run_* targets.
+# This needs LLVM (clang, llvm-objcopy, llvm-nm) and its linker, ld.lld. Without
+# them there are just no run_* targets. If they're installed somewhere unusual:
+#   cmake --preset dev -DRISCV_OBJCOPY=/path/to/llvm-objcopy -DRISCV_LLD=/path/to/ld.lld
 add_executable(run_program tools/run_program.cpp)
 target_link_libraries(run_program PRIVATE cppcpu_core)
 
-find_path(RISCV_LLVM_BIN llvm-objcopy
-          PATHS /opt/homebrew/opt/llvm/bin /usr/local/opt/llvm/bin
-          NO_DEFAULT_PATH)
-if(RISCV_LLVM_BIN)
+# Homebrew's folders come first because it keeps llvm off the PATH; then the PATH
+# is searched, then Debian/Ubuntu's versioned folders. clang has to come from the
+# same folder as llvm-objcopy: on a Mac, the one on the PATH is Apple's, which
+# can't target RISC-V.
+file(GLOB VERSIONED_LLVM_BINS /usr/lib/llvm-*/bin)
+find_program(RISCV_OBJCOPY llvm-objcopy
+             HINTS /opt/homebrew/opt/llvm/bin /usr/local/opt/llvm/bin
+             PATHS ${VERSIONED_LLVM_BINS})
+get_filename_component(RISCV_LLVM_BIN "${RISCV_OBJCOPY}" DIRECTORY)
+find_program(RISCV_LLD ld.lld
+             HINTS /opt/homebrew/opt/lld/bin /usr/local/opt/lld/bin ${RISCV_LLVM_BIN}
+             PATHS ${VERSIONED_LLVM_BINS})
+if(RISCV_OBJCOPY AND RISCV_LLD AND EXISTS ${RISCV_LLVM_BIN}/clang)
     set(BUILD_PROGRAM ${CMAKE_CURRENT_SOURCE_DIR}/programs/build_program.sh)
     set(PROGRAM_SETUP ${CMAKE_CURRENT_SOURCE_DIR}/setup/start.s
                       ${CMAKE_CURRENT_SOURCE_DIR}/setup/link.ld)
@@ -60,7 +70,7 @@ if(RISCV_LLVM_BIN)
         get_filename_component(program_name ${program_src} NAME_WE)
         set(program_bin ${CMAKE_CURRENT_BINARY_DIR}/programs/${program_name}.bin)
         add_custom_command(OUTPUT ${program_bin}
-            COMMAND ${BUILD_PROGRAM} ${RISCV_LLVM_BIN} ${program_src} ${program_bin}
+            COMMAND ${BUILD_PROGRAM} ${RISCV_LLVM_BIN} ${RISCV_LLD} ${program_src} ${program_bin}
             DEPENDS ${program_src} ${BUILD_PROGRAM} ${PROGRAM_SETUP}
             VERBATIM)
         add_custom_target(run_${program_name}
@@ -69,7 +79,7 @@ if(RISCV_LLVM_BIN)
             USES_TERMINAL VERBATIM)
     endforeach()
 else()
-    message(STATUS "Homebrew LLVM not found: no run_* targets for programs/*.c")
+    message(STATUS "LLVM or ld.lld not found: no run_* targets for programs/*.c")
 endif()
 
 # --- tests: one executable per test/**/*_test.cpp ---------------------------
