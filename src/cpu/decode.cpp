@@ -73,10 +73,6 @@ namespace sim {
             };
         }
 
-        Instruction decode_miscmem([[maybe_unused]] std::uint32_t instr) {
-            throw std::logic_error("decode_miscmem: not implemented");
-        }
-
         std::optional<RegOpImm> decode_reg_op_imm(std::uint32_t instr) {
             std::uint32_t rs1 = fields::rs1(instr);
             std::uint32_t rd = fields::rd(instr);
@@ -334,6 +330,12 @@ namespace sim {
             }
         }
     } // namespace
+
+    std::optional<Fence> decode_miscmem(std::uint32_t instr) {
+        if (fields::funct3(instr) != 0) return std::nullopt;
+
+        return Fence {};
+    }
 
     // later we can add raw bits inside the illegals for debugging
     Instruction instr_from_opt(std::optional<Instruction> opt_instr) {

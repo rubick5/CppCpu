@@ -41,6 +41,11 @@ namespace sim {
                         .pc = pc_
                     };
                 },
+                [this](const Fence& i) {
+                    return EffectContext {
+                        .pc = pc_
+                    };
+                },
                 [this](const RegOp& i) {
                     return EffectContext {
                         .rs1 = register_file_->Read(i.rs1),

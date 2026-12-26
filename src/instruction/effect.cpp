@@ -123,7 +123,7 @@ namespace sim {
             };
         }
 
-        Effect from_system(const System& system, EffectContext ctx) {
+        Effect from_system(const System& system, [[maybe_unused]] EffectContext ctx) {
             return Effect {
                 .reg_write = std::nullopt,
                 .mem_write = std::nullopt,
@@ -133,7 +133,7 @@ namespace sim {
             };
         }
 
-        Effect from_illegal_instruction(const IllegalInstruction& illegal_instruction, EffectContext ctx) {
+        Effect from_illegal_instruction([[maybe_unused]] const IllegalInstruction& illegal_instruction, [[maybe_unused]] EffectContext ctx) {
             return Effect {
                 .reg_write = std::nullopt,
                 .mem_write = std::nullopt,
@@ -154,7 +154,8 @@ namespace sim {
             [ctx](const JumpLink& jump_link)                  { return from_jump_link(jump_link, ctx); },
             [ctx](const JumpLinkRegister& jump_link_register) { return from_jump_link_register(jump_link_register, ctx); },
             [ctx](const LoadUpperImm& load_upper_imm)         { return from_load_upper_imm(load_upper_imm, ctx); },
-            [ctx](const System& ecall)                         { return from_system(ecall, ctx); },
+            [ctx](const System& ecall)                        { return from_system(ecall, ctx); },
+            []   (const Fence& _)                         { return Effect {}; },
             [ctx](const IllegalInstruction& illegal_instruction) { return from_illegal_instruction(illegal_instruction, ctx); },
         }, instr);
     }

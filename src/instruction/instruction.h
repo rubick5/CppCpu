@@ -80,6 +80,8 @@ namespace sim {
 
     struct System { SystemOp op; };
 
+    struct Fence {};
+
     struct IllegalInstruction {};
 
     using Instruction = std::variant<
@@ -92,6 +94,7 @@ namespace sim {
         JumpLinkRegister,
         LoadUpperImm,
         System,
+        Fence,
         IllegalInstruction
     >;
 } // namespace sim
