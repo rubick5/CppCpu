@@ -12,13 +12,14 @@ exist yet: I'm getting the basic CPU right first.
 
 Working now:
 
-- In-order execution of the RV32I instruction set, except `fence`
+- In-order execution of the whole RV32I instruction set
 - Compiling, linking and running C programs
 - Tests for memory and for decoding and running each group of instructions
+- Passing the official [riscv-tests](https://github.com/riscv-software-src/riscv-tests)
+  for RV32I (`rv32ui`)
 
 Planned:
 
-- Passing the official [riscv-tests](https://github.com/riscv-software-src/riscv-tests)
 - Counting instructions and cycles
 - Pluggable branch predictors, and caches
 - A pipeline and out-of-order execution
@@ -89,6 +90,19 @@ cmake --build --preset dev && ctest --preset dev
 Add `-R decode` to the `ctest` command to run only the tests whose names
 contain "decode".
 
+### Official RISC-V tests
+
+These check each RV32I instruction, and need the same LLVM tools as running C
+programs. They're off by default because turning them on downloads them:
+
+```sh
+cmake --preset dev -DRISCV_TESTS=ON
+cmake --build --preset dev && ctest --preset dev -R rv32ui
+```
+
+They then stay on, and run with all the other tests. If one says
+`exited with code 1007`, its case number 7 failed.
+
 ## Layout
 
 | Folder | What's in it |
@@ -97,6 +111,6 @@ contain "decode".
 | `src/instruction` | Instruction types and what each one does |
 | `src/memory`, `src/register` | Memory and registers |
 | `programs` | C programs to run, and the script that builds them |
-| `setup` | Startup code (`start.s`) and memory layout (`link.ld`) for those programs |
+| `setup` | Startup code (`start.s`) and memory layout (`link.ld`) for those programs, and startup code for the official tests |
 | `tools` | `run_program`, which loads a built program and runs it |
 | `test` | Tests: each `*_test.cpp` becomes its own test program |

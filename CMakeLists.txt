@@ -61,6 +61,7 @@ find_program(RISCV_LLD ld.lld
              HINTS /opt/homebrew/opt/lld/bin /usr/local/opt/lld/bin ${RISCV_LLVM_BIN}
              PATHS ${VERSIONED_LLVM_BINS})
 if(RISCV_OBJCOPY AND RISCV_LLD AND EXISTS ${RISCV_LLVM_BIN}/clang)
+    set(HAVE_RISCV_TOOLS ON)
     set(BUILD_PROGRAM ${CMAKE_CURRENT_SOURCE_DIR}/programs/build_program.sh)
     set(PROGRAM_SETUP ${CMAKE_CURRENT_SOURCE_DIR}/setup/start.s
                       ${CMAKE_CURRENT_SOURCE_DIR}/setup/link.ld)
@@ -95,6 +96,58 @@ foreach(test_src ${TEST_SOURCES})
     add_test(NAME ${test_name} COMMAND ${test_name})
     list(APPEND TEST_TARGETS ${test_name})
 endforeach()
+
+# --- official riscv-tests (rv32ui) --------------------------------------------
+# One test per RV32I instruction, written by the RISC-V project. Off by default
+# because turning it on downloads them (once, into build/_deps):
+#   cmake --preset dev -DRISCV_TESTS=ON
+#   ctest --preset dev -R rv32ui
+# "exited with code 1007" means case 7 failed: look for test_7 in the disassembly
+# of build/riscv_tests/<name>.elf. setup/riscv_test.h has their startup code.
+option(RISCV_TESTS "Download and run the official riscv-tests" OFF)
+if(RISCV_TESTS AND NOT HAVE_RISCV_TOOLS)
+    message(WARNING "RISCV_TESTS needs LLVM and ld.lld, which weren't found: skipping them")
+elseif(RISCV_TESTS)
+    include(FetchContent)
+    set(RISCV_TESTS_COMMIT d11abcf43810c3f3abcb3e033d4b7de165cd07e7)
+    FetchContent_Declare(riscv_tests
+        URL https://github.com/riscv-software-src/riscv-tests/archive/${RISCV_TESTS_COMMIT}.tar.gz
+        URL_HASH SHA256=ba1cc2b16b40ff8e0b61b785f51bbbffe745b5300e48134b3ecdeb3d93889ada
+        DOWNLOAD_EXTRACT_TIMESTAMP ON)
+    FetchContent_MakeAvailable(riscv_tests)
+
+    file(GLOB RISCV_TEST_SOURCES ${riscv_tests_SOURCE_DIR}/isa/rv32ui/*.S)
+    # fence.i is a separate extension (Zifencei), not part of RV32I.
+    list(FILTER RISCV_TEST_SOURCES EXCLUDE REGEX "/fence_i\\.S$")
+    set(RISCV_TEST_DIR ${CMAKE_CURRENT_BINARY_DIR}/riscv_tests)
+    file(MAKE_DIRECTORY ${RISCV_TEST_DIR})
+    set(RISCV_TEST_BINS)
+    foreach(riscv_test_src ${RISCV_TEST_SOURCES})
+        get_filename_component(riscv_test_name ${riscv_test_src} NAME_WE)
+        set(riscv_test_out ${RISCV_TEST_DIR}/${riscv_test_name})
+        # The same compile, link and strip steps as build_program.sh, but without
+        # start.s, since each test has its own _start.
+        add_custom_command(OUTPUT ${riscv_test_out}.bin
+            COMMAND ${RISCV_LLVM_BIN}/clang --target=riscv32 -march=rv32i -mabi=ilp32
+                    -I${CMAKE_CURRENT_SOURCE_DIR}/setup
+                    -I${riscv_tests_SOURCE_DIR}/isa/macros/scalar
+                    -c ${riscv_test_src} -o ${riscv_test_out}.o
+            COMMAND ${RISCV_LLD} -m elf32lriscv --no-relax
+                    -T ${CMAKE_CURRENT_SOURCE_DIR}/setup/link.ld
+                    ${riscv_test_out}.o -o ${riscv_test_out}.elf
+            COMMAND ${RISCV_OBJCOPY} -O binary ${riscv_test_out}.elf ${riscv_test_out}.bin
+            DEPENDS ${riscv_test_src}
+                    ${CMAKE_CURRENT_SOURCE_DIR}/setup/riscv_test.h
+                    ${CMAKE_CURRENT_SOURCE_DIR}/setup/link.ld
+            VERBATIM)
+        list(APPEND RISCV_TEST_BINS ${riscv_test_out}.bin)
+        add_test(NAME rv32ui_${riscv_test_name} COMMAND run_program ${riscv_test_out}.bin)
+        set_tests_properties(rv32ui_${riscv_test_name} PROPERTIES
+            PASS_REGULAR_EXPRESSION "exited with code 0\n")
+    endforeach()
+    add_custom_target(riscv_tests ALL DEPENDS ${RISCV_TEST_BINS})
+    list(APPEND TEST_TARGETS riscv_tests run_program)
+endif()
 
 # --- header check: every header must compile on its own and twice in a row --
 # Catches a header that doesn't #include what it uses, and a missing
