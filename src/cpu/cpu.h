@@ -46,6 +46,7 @@ namespace sim {
         std::unique_ptr<Memory> memory_;
         std::unique_ptr<BranchPredictor> branch_predictor_;
         std::uint64_t instrs_committed_ = 0;
+        std::uint64_t misprediction_count_ = 0;
         MemoryAddress pc_;
         std::unique_ptr<RegisterFile> register_file_;
         bool terminated_ = false;
