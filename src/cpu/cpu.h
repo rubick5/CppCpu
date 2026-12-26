@@ -9,6 +9,8 @@
 #include "instruction/effect.h"
 #include "instruction/instruction.h"
 #include "register/register_file.h"
+#include "branch_predictor/branch_predictor.h"
+#include "branch_predictor/constant_predictor.h"
 
 namespace sim {
     constexpr std::uint32_t kExitValue = 93;
@@ -21,8 +23,12 @@ namespace sim {
     class Cpu {
       public:
         Cpu();
-        explicit Cpu(std::unique_ptr<Memory> mem);
+        explicit Cpu(
+            std::unique_ptr<Memory> mem = std::make_unique<ArrayBasedMemory>(),
+            std::unique_ptr<BranchPredictor> bp = std::make_unique<ConstantPredictor>(true)
+        );
         RegisterValue exit_code() const { return exit_code_; }
+        std::uint64_t instrs_committed() const { return instrs_committed_; }
         StopReason GetStopReason() const { return stop_reason_; }
         bool terminated() const { return terminated_; }
         void Cycle(bool logging = false);
@@ -38,6 +44,8 @@ namespace sim {
 
       private:
         std::unique_ptr<Memory> memory_;
+        std::unique_ptr<BranchPredictor> branch_predictor_;
+        std::uint64_t instrs_committed_ = 0;
         MemoryAddress pc_;
         std::unique_ptr<RegisterFile> register_file_;
         bool terminated_ = false;

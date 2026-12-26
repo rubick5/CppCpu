@@ -5,15 +5,14 @@
 #include "instruction/effect.h"
 #include "cpu/decode.h"
 #include "register/array_register_file.h"
+#include "branch_predictor/constant_predictor.h"
 
 
 namespace sim {
-    Cpu::Cpu() : pc_(0) {
-        memory_ = std::make_unique<ArrayBasedMemory>();
-        register_file_ = std::make_unique<ArrayRegisterFile>();
-    }
-
-    Cpu::Cpu(std::unique_ptr<Memory> mem) : memory_(std::move(mem)), pc_(0) {
+    Cpu::Cpu(
+        std::unique_ptr<Memory> mem,
+        std::unique_ptr<BranchPredictor> bp
+    ) : memory_(std::move(mem)), branch_predictor_(std::move(bp)), pc_(0) {
         register_file_ = std::make_unique<ArrayRegisterFile>();
     }
 
@@ -41,7 +40,7 @@ namespace sim {
                         .pc = pc_
                     };
                 },
-                [this](const Fence& i) {
+                [this](const Fence& _) {
                     return EffectContext {
                         .pc = pc_
                     };
@@ -74,7 +73,7 @@ namespace sim {
                         .pc = pc_
                     };
                 },
-                [this](const JumpLink& i) {
+                [this](const JumpLink& _) {
                     return EffectContext {
                         .rs1 = std::nullopt,
                         .rs2 = std::nullopt,
@@ -88,14 +87,14 @@ namespace sim {
                         .pc = pc_
                     };
                 },
-                [this](const LoadUpperImm& i) {
+                [this](const LoadUpperImm& _) {
                     return EffectContext {
                         .rs1 = std::nullopt,
                         .rs2 = std::nullopt,
                         .pc = pc_
                     };
                 },
-                [this](const System& i) {
+                [this](const System& _) {
                     // register A7 is convention for system calls
                     return EffectContext {
                         .rs1 = std::nullopt,
@@ -103,7 +102,7 @@ namespace sim {
                         .pc = pc_,
                     };
                 },
-                [this](const IllegalInstruction& i) {
+                [this](const IllegalInstruction& _) {
                     return EffectContext {
                         .rs1 = std::nullopt,
                         .rs2 = std::nullopt,
@@ -157,6 +156,7 @@ namespace sim {
     void Cpu::CommitEffect(Effect e) {
         // we can go through each field in turn (order doesn't matter, it
         // only would for some made-up invalid instruction?)
+        ++instrs_committed_;
         if (e.trap.has_value()) {
             switch (*e.trap) {
                 case Trap::Ecall:
