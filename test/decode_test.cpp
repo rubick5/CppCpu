@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <iostream>
 #include <string>
+#include <utility>
 #include <variant>
 #include "cpu/decode.h"
 #include "test_instructions.h"
@@ -543,6 +544,34 @@ namespace {
         check_upper_imm("auipc x8, 0x80000",   0x80000417, {8,  true, upper(0x80000)});
         check_upper_imm("auipc x9, 0xFFFFF",   0xFFFFF497, {9,  true, upper(0xFFFFF)});
     }
+
+    // ---- fence -------------------------------------------------------------
+
+    // Every kind of fence decodes to the same thing. The spec says to ignore
+    // the rd and rs1 fields.
+    void fence_variants() {
+        const std::pair<const char*, std::uint32_t> variants[] = {
+            {"fence",                    0x0FF0000F},
+            {"fence rw, w",              0x0310000F},
+            {"fence r, r",               0x0220000F},
+            {"fence.tso",                0x8330000F},
+            {"pause",                    0x0100000F},
+            {"fence with rd=x5, rs1=x6", 0x0FF3028F},
+        };
+        for (const auto& [name, bits] : variants) {
+            if (!std::holds_alternative<Fence>(decode(bits))) {
+                fail(name, "didn't decode to a Fence");
+            }
+        }
+    }
+
+    // funct3 1 is fence.i, which is a separate extension (Zifencei).
+    void fence_other_funct3_is_illegal() {
+        for (std::uint32_t funct3 = 1; funct3 < 8; ++funct3) {
+            std::string name = "fence with funct3 " + std::to_string(funct3);
+            check_illegal(name.c_str(), 0x0000000F | (funct3 << 12));
+        }
+    }
 } // namespace
 
 int main() {
@@ -576,6 +605,8 @@ int main() {
     jalr_reserved_funct3_is_illegal();
     lui_fields();
     auipc_fields();
+    fence_variants();
+    fence_other_funct3_is_illegal();
 
     if (failures == 0) {
         std::cout << "decode_test: all checks passed\n";
