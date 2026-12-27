@@ -1,39 +1,36 @@
 #pragma once
 
-#include <vector>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
-#include <unordered_map>
-#include "memory/memory.h"
-#include "util/map_util.h"
+#include <vector>
 
 namespace sim {
-
+    struct CacheConfig {
+        size_t ways;
+        size_t sets;
+        size_t line_bytes;
+    };
+    struct Line {
+        bool valid = false;
+        bool dirty = false;
+        std::uint32_t tag = 0;
+        std::uint64_t last_used = 0;
+    };
     class Cache {
       public:
-        explicit Cache(size_t ways, size_t _) : ways_(ways) /* set_count_(set_count) */ {
-            // index mask will be the first number of bits,
-            tag_mask_ = (std::uint64_t{1} << (ways_ + 1)) - 1;
-            index_mask_ = ~tag_mask_;
-        }
-
-
-        std::optional<size_t> GetLine(MemoryAddress address) {
-            // split the address into index and tag:
-            std::uint64_t index = address;
-            std::uint64_t tag = address;
-            std::optional<std::unordered_map<std::uint64_t, std::uint64_t>>
-                set = lookup(sets_, index);
-            if (set == std::nullopt) return std::nullopt;
-            return lookup(*set, tag);
+        explicit Cache(CacheConfig conf) {
+            ways_ = conf.ways;
+            sets_ = conf.sets;
+            line_bytes_ = conf.line_bytes;
+            for (size_t i = 0; i < sets_; i++) {
+                state_.emplace_back(ways_, Line {});
+            }
         }
 
       private:
-        std::unordered_map<std::uint64_t, std::unordered_map<std::uint64_t, std::uint64_t>> sets_;
-        std::uint64_t ways_;
-        //std::uint64_t set_count_;
-        std::uint64_t tag_mask_;
-        std::uint64_t index_mask_;
+        size_t ways_;
+        size_t sets_;
+        size_t line_bytes_;
+        std::vector<std::vector<Line>> state_;
     };
-} // namespace sim
+}
