@@ -25,12 +25,21 @@ namespace sim {
             for (size_t i = 0; i < sets_; i++) {
                 state_.emplace_back(ways_, Line {});
             }
+            index_mask_ = (sets - 1) * line_bytes_;
+            tag_mask_ = ~(sets * line_bytes - 1);
+            offset_mask_ = line_bytes - 1;
         }
+
+        bool Access(MemoryAddress addr);
 
       private:
         size_t ways_;
         size_t sets_;
         size_t line_bytes_;
         std::vector<std::vector<Line>> state_;
+
+        std::uint32_t index_mask_;
+        std::uint32_t tag_mask_;
+        std::uint32_t offset_mask_;
     };
 }
