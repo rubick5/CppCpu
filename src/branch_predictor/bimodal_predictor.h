@@ -8,6 +8,8 @@
 namespace sim {
     class BimodalPredictor : public BranchPredictor {
       public:
+        explicit BimodalPredictor(size_t size) : state_(size, 1) {}
+
         bool Predict(MemoryAddress pc) {
             size_t index = pc >> 2 % state_.size();
             return state_[index] < 2;
