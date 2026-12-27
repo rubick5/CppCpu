@@ -125,11 +125,17 @@ namespace sim {
 
         EffectContext effect_context = GetEffectContext(instr);
 
-        // placeholders for now, outside of pc
         Effect e = effect_from(instr, effect_context);
         if (logging) {
             LogStatus();
             log_effect(e);
+        }
+        if (const Branch* branch = std::get_if<Branch>(&instr)) {
+            bool taken = e.branch_outcome.value().taken;
+            if (taken != branch_predictor_->Predict(pc_)) {
+                ++ misprediction_count_;
+            }
+            branch_predictor_->Update(pc_, taken);
         }
         // in out-of-order we'd wait for us to be sure we can commit the effect,
         // then:
@@ -194,10 +200,7 @@ namespace sim {
             register_file_->Write(e.mem_read->dest, *value);
         }
 
-        if (e.branch_outcome.has_value()) {
-            if (branch_predictor_->Predict(pc_) != e.branch_outcome->taken) {
-                ++ misprediction_count_;
-            }
+        if (e.branch_outcome.has_value() && e.branch_outcome->taken) {
             if (e.branch_outcome->taken) {
                 pc_ = e.branch_outcome->target;
             } else {

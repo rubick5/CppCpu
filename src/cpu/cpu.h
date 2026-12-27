@@ -22,13 +22,13 @@ namespace sim {
     };
     class Cpu {
       public:
-        Cpu();
         explicit Cpu(
             std::unique_ptr<Memory> mem = std::make_unique<ArrayBasedMemory>(),
             std::unique_ptr<BranchPredictor> bp = std::make_unique<ConstantPredictor>(true)
         );
         RegisterValue exit_code() const { return exit_code_; }
         std::uint64_t instrs_committed() const { return instrs_committed_; }
+        std::uint64_t misprediction_count() const { return misprediction_count_; }
         StopReason GetStopReason() const { return stop_reason_; }
         bool terminated() const { return terminated_; }
         void Cycle(bool logging = false);

@@ -333,7 +333,6 @@ namespace sim {
 
     std::optional<Fence> decode_miscmem(std::uint32_t instr) {
         if (fields::funct3(instr) != 0) return std::nullopt;
-
         return Fence {};
     }
 
