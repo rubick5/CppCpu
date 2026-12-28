@@ -6,7 +6,7 @@
 
 namespace sim {
 
-    bool Cache::Access(MemoryAddress addr, AccessSize size) {
+    std::optional<std::vector<std::uint8_t>> Cache::Access(MemoryAddress addr, AccessSize size) {
         std::uint32_t index = addr & index_mask_;
         std::uint32_t tag = addr & tag_mask_;
         // we use offset later when we actually need to access
@@ -24,10 +24,12 @@ namespace sim {
                 line = &l;
             }
         }
-        if (!line) {
-            return false;
+        if (!line || !line->valid) {
+            // cache miss! the memory controlling us will call store, not
+            // our job to worry about that here
+            return std::nullopt;
         }
-        return line->valid;
+        return line->data;
     }
 
     std::optional<EvictedLine> Cache::StoreLine(MemoryAddress addr, std::vector<std::uint8_t> bytes) {
@@ -64,10 +66,14 @@ namespace sim {
             // if there are no invalid lines, we have to use our policy to choose
             // which line to evict
             size_t to_evict = replacement_policy_->ChooseVictim(index);
-            evicted_line = EvictedLine {
-                .data = std::move(set[to_evict].data),
-                .addr = index + set[to_evict].tag // should work i think
-            };
+            // we only need to write back if the line was dirty
+            // (may have to change later if we make exclusivity possible)
+            if (set[to_evict].dirty) {
+                evicted_line = EvictedLine {
+                    .data = std::move(set[to_evict].data),
+                    .addr = index + set[to_evict].tag // should work i think
+                };
+            }
 
             set[to_evict].dirty = false; // first store of this address
             set[to_evict].tag = tag;

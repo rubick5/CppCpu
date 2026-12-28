@@ -5,6 +5,8 @@
 namespace sim {
     class ReplacementPolicy {
       public:
-        size_t ChooseVictim(size_t set);
+        virtual size_t ChooseVictim(size_t set) = 0;
+        virtual void OnHit(size_t set, size_t way) = 0;
+        virtual void OnInsert(size_t set, size_t way) = 0;
     };
 }

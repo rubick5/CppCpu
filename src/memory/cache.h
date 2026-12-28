@@ -37,7 +37,7 @@ namespace sim {
             offset_mask_ = line_bytes_ - 1;
         }
 
-        bool Access(MemoryAddress addr, AccessSize size);
+        std::optional<std::vector<std::uint8_t>> Access(MemoryAddress addr, AccessSize size);
         std::optional<EvictedLine> StoreLine(MemoryAddress addr, std::vector<std::uint8_t> bytes);
 
       private:
