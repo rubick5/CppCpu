@@ -3,9 +3,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include "memory/replacement_policy.h"
 #include "memory/memory.h"
 
 namespace sim {
+    struct EvictedLine {
+        std::vector<std::uint8_t> data;
+        MemoryAddress addr;
+    };
     struct CacheConfig {
         size_t ways;
         size_t sets;
@@ -15,8 +20,9 @@ namespace sim {
         bool valid = false;
         bool dirty = false;
         std::uint32_t tag = 0;
-        std::uint64_t last_used = 0;
+        std::vector<std::uint8_t> data;
     };
+
     class Cache {
       public:
         explicit Cache(CacheConfig conf) {
@@ -32,15 +38,19 @@ namespace sim {
         }
 
         bool Access(MemoryAddress addr, AccessSize size);
+        std::optional<EvictedLine> StoreLine(MemoryAddress addr, std::vector<std::uint8_t> bytes);
 
       private:
         size_t ways_;
         size_t sets_;
         size_t line_bytes_;
+        std::uint64_t clock_;
         std::vector<std::vector<Line>> state_;
 
         std::uint32_t index_mask_;
         std::uint32_t tag_mask_;
         std::uint32_t offset_mask_;
+
+        std::unique_ptr<ReplacementPolicy> replacement_policy_;
     };
 }

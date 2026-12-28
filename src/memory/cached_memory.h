@@ -12,6 +12,8 @@ namespace sim {
         std::optional<std::uint32_t> Read(MemoryAddress loc, AccessSize size) override;
         std::vector<std::uint8_t> ReadRange(MemoryAddress start, size_t length) override;
         void WriteRange(std::span<std::uint8_t> elems, MemoryAddress start) override;
+        std::vector<std::uint8_t> ReadLine(MemoryAddress start, size_t length) override;
+        void WriteLine(std::span<std::uint8_t> elems, MemoryAddress start) override;
 
       private:
         std::unique_ptr<Cache> cache_;

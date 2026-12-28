@@ -56,6 +56,14 @@ namespace sim {
             std::copy(elems.begin(), elems.end(), mem_arr_.begin() + start);
         }
 
+        void WriteLine(std::span<std::uint8_t> elems, MemoryAddress start) override {
+            return WriteRange(elems, start);
+        }
+
+        std::vector<std::uint8_t> ReadLine(MemoryAddress start, size_t length) override {
+            return ReadRange(start, length);
+        }
+
       private:
         std::array<std::uint8_t, 4096> mem_arr_{};
         static_assert(sizeof(mem_arr_) >= 4, "memory must fit a word");
