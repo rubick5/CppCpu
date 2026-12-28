@@ -14,13 +14,19 @@ namespace sim {
         // we need to decide if we allow non-aligned memory
         // accesses...
         std::uint32_t offset = addr & offset_mask_;
+        assert(offset % access_bytes(size) == 0);
 
         std::vector<Line> set = state_[index];
         Line* line;
+        // i know it isn't optimal but it's nice to have it the same way as in
+        // Cache::StoreLine
+        std::optional<size_t> way_used;
 
-        for (Line l : set) {
+        for (size_t way = 0; way < set.size(); way++) {
+            Line& l = set[way];
             if (l.tag == tag) {
                 // we found the right line
+                way_used = way;
                 line = &l;
             }
         }
@@ -29,7 +35,10 @@ namespace sim {
             // our job to worry about that here
             return std::nullopt;
         }
-        return line->data;
+        replacement_policy_->OnHit(index, way_used.value());
+        // we aren't checking whether it's aligned!! asserted earlier
+        const auto start = line.data.begin() + offset;
+        return std::vector<std::uint8_t>(start, start + access_bytes(size));
     }
 
     std::optional<EvictedLine> Cache::StoreLine(MemoryAddress addr, std::vector<std::uint8_t> bytes) {
@@ -40,13 +49,18 @@ namespace sim {
         std::uint32_t tag   = addr & tag_mask_;
         std::vector<Line> set = state_[index];
         // we have to check if the address is already stored there
-        Line* empty_line;
-        Line* old_valid_line;
-        for (Line l : set) {
+        Line* empty_line = nullptr;
+        Line* old_valid_line = nullptr;
+        std::optional<size_t> way_used;
+        for (size_t way = 0; way < set.size(); way ++) {
+            Line& l = set[way];
             if (!l.valid) {
                 empty_line = &l;
+                way_used = way;
             } else if (l.tag == tag) {
                 old_valid_line = &l;
+                way_used = way;
+                break;
             }
         }
 
@@ -66,6 +80,7 @@ namespace sim {
             // if there are no invalid lines, we have to use our policy to choose
             // which line to evict
             size_t to_evict = replacement_policy_->ChooseVictim(index);
+            way_used = to_evict;
             // we only need to write back if the line was dirty
             // (may have to change later if we make exclusivity possible)
             if (set[to_evict].dirty) {
@@ -79,6 +94,8 @@ namespace sim {
             set[to_evict].tag = tag;
             set[to_evict].data = std::move(bytes);
         }
+        // this'll throw if i made a mistake with way_used
+        replacement_policy_->OnInsert(index, way_used.value());
         return evicted_line;
     }
 }

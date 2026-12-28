@@ -25,8 +25,10 @@ namespace sim {
 
     class Cache {
       public:
-        explicit Cache(CacheConfig conf) : ways_(conf.ways), sets_(conf.sets),
-        line_bytes_(conf.line_bytes), state_(conf.sets, std::vector<Line>(conf.ways, Line {}))
+        explicit Cache(CacheConfig conf, std::unique_ptr<ReplacementPolicy> policy)
+            : ways_(conf.ways), sets_(conf.sets), line_bytes_(conf.line_bytes),
+            state_(conf.sets, std::vector<Line>(conf.ways, Line {})),
+            replacement_policy_(std::move(policy))
         {
             index_mask_ = (sets_ - 1) * line_bytes_;
             tag_mask_ = ~(sets_ * line_bytes_ - 1);
