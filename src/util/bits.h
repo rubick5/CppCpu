@@ -1,8 +1,29 @@
 #pragma once
 #include <cstdint>
 #include <cassert>
+#include <vector>
 
 namespace sim::bits {
+    inline std::uint32_t bytes_to_val(const std::vector<std::uint8_t>& bytes) {
+        assert(bytes.size() <= 4);
+        std::uint32_t result = 0;
+        std::uint32_t shamt = 0;
+        for (size_t i = 0; i < bytes.size(); i++) {
+            result += bytes[i] << shamt;
+            shamt += 8;
+        }
+        return result;
+    }
+
+    inline std::vector<std::uint8_t> extract_bytes(std::uint32_t val, size_t bytes) {
+        std::vector<std::uint8_t> result;
+        std::uint32_t mask = 0xFF; // masks top byte
+        for (size_t i = 0; i < bytes; i++) {
+            result.push_back(val & mask);
+            val = val >> 8;
+        }
+        return result;
+    }
     /* Note: upper and lower are inclusive to match the spec */
     constexpr std::uint32_t extract_bits(std::uint32_t x, unsigned upper, unsigned lower) {
         assert(lower <= upper);

@@ -37,7 +37,7 @@ namespace sim {
         }
         replacement_policy_->OnHit(index, way_used.value());
         // we aren't checking whether it's aligned!! asserted earlier
-        const auto start = line.data.begin() + offset;
+        const auto start = line->data.begin() + offset;
         return std::vector<std::uint8_t>(start, start + access_bytes(size));
     }
 

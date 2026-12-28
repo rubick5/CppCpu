@@ -1,18 +1,22 @@
 #include "memory/cached_memory.h"
+#include "util/bits.h"
 #include "memory/memory.h"
 
 namespace sim {
     bool CachedMemory::Write(MemoryAddress loc, std::uint32_t val, AccessSize size) {
         // if we are write-through or write-back we change our writing
         // if we are write-allocate or not we change our caching
-
-        // we need to mark stuff dirty when we change it in our cache,
-        return next_->Write(loc, val, size);
+        std::vector<std::uint8_t> bytes = bits::extract_bytes(val, access_bytes(size));
+        std::optional<EvictedLine> op_evicted = cache_->StoreLine(loc, bytes);
+        if (op_evicted.has_value()) {
+            next_->WriteLine(bytes, loc);
+        }
+        return true; // i guess we're fine?
     }
     std::optional<std::uint32_t> CachedMemory::Read(MemoryAddress loc, AccessSize size) {
-        if (cache_->Access(loc, size)) {
-            // we get our line from the cache fast but
-            // atm caches don't have the actual data
+        std::optional<std::vector<std::uint8_t>> cache_result = cache_->Access(loc, size);
+        if (cache_result.has_value()) {
+            return bits::bytes_to_val(cache_result.value());
         }
 
         // if the cache doesn't give us data we get from 'next', and we have to load
@@ -33,8 +37,8 @@ namespace sim {
         return next_->ReadLine(start, length);
     }
     void CachedMemory::WriteLine(std::span<std::uint8_t> elems, MemoryAddress start) {
-        // this is used when a lower level cache is trying to write back after we're evicting
+        // this is used when a lower level cache is trying to write back after they evicted
         // something dirty!!!
-        
+
     }
 }
