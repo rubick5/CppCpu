@@ -25,13 +25,9 @@ namespace sim {
 
     class Cache {
       public:
-        explicit Cache(CacheConfig conf) {
-            ways_ = conf.ways;
-            sets_ = conf.sets;
-            line_bytes_ = conf.line_bytes;
-            for (size_t i = 0; i < sets_; i++) {
-                state_.emplace_back(ways_, Line {});
-            }
+        explicit Cache(CacheConfig conf) : ways_(conf.ways), sets_(conf.sets),
+        line_bytes_(conf.line_bytes), state_(conf.sets, std::vector<Line>(conf.ways, Line {}))
+        {
             index_mask_ = (sets_ - 1) * line_bytes_;
             tag_mask_ = ~(sets_ * line_bytes_ - 1);
             offset_mask_ = line_bytes_ - 1;
@@ -44,7 +40,6 @@ namespace sim {
         size_t ways_;
         size_t sets_;
         size_t line_bytes_;
-        std::uint64_t clock_;
         std::vector<std::vector<Line>> state_;
 
         std::uint32_t index_mask_;
