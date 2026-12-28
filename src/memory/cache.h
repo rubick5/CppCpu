@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include "memory/memory.h"
 
 namespace sim {
     struct CacheConfig {
@@ -25,12 +26,12 @@ namespace sim {
             for (size_t i = 0; i < sets_; i++) {
                 state_.emplace_back(ways_, Line {});
             }
-            index_mask_ = (sets - 1) * line_bytes_;
-            tag_mask_ = ~(sets * line_bytes - 1);
-            offset_mask_ = line_bytes - 1;
+            index_mask_ = (sets_ - 1) * line_bytes_;
+            tag_mask_ = ~(sets_ * line_bytes_ - 1);
+            offset_mask_ = line_bytes_ - 1;
         }
 
-        bool Access(MemoryAddress addr);
+        bool Access(MemoryAddress addr, AccessSize size);
 
       private:
         size_t ways_;
